@@ -44,7 +44,7 @@ body.pr-site{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5
 .pr-nav summary::-webkit-details-marker{display:none}
 .pr-nav summary svg{width:14px;height:14px;stroke-width:2}
 .pr-drop[open] summary svg{transform:rotate(180deg)}
-.pr-drop div{position:absolute;top:calc(100% + 14px);left:-24px;z-index:10;background:white;border:1px solid #bdbab6;border-top:2px solid var(--red);min-width:220px;padding:8px 22px}
+.pr-drop div{position:absolute;top:calc(100% + 14px);left:-24px;z-index:70;background:white;border:1px solid #bdbab6;border-top:2px solid var(--red);min-width:220px;padding:8px 22px}
 .pr-drop a{display:block;padding:13px 0}
 .pr-drop a+a{border-top:1px solid #dedddd}
 .pr-head :is(a:not(.pr-submit,.pr-logo),button,summary):hover,.pr-foot a:not(.pr-logo):hover,.pr-drawer a:hover,.pr-bar a:hover,.pr-work h3 a:hover,.pr-invite a:hover,.result h2 a:hover,.gh-card.large h1 a:hover{color:var(--red)}
