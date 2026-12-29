@@ -20,7 +20,7 @@
   });
   const tools=el('.reader-tools');
   if(tools){
-    const headings=all('.wrap main h2');
+    const headings=all('.wrap .paper-content h2, .wrap main h2');
     if(headings.length){
       const picker=document.createElement('select');
       picker.setAttribute('aria-label','Jump to a section of this paper');
@@ -240,13 +240,19 @@
     set(field,initial.get('field'));set(type,initial.get('type'));set(order,initial.get('sort'));
     q.value=initial.get('q')||'';
     let saved=initial.get('saved')==='1';
+    const clearIssue=el('.issue-clear');
+    let issue=initial.get('issue')||'';
+    if(!rows.some(row=>row.dataset.issue===issue))issue='';
+    if(issue&&!type.value)type.value='article';
     const out=el('.results');
     function updateTabs(){
       const reviewing=type.value==='review';
       for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.collection===type.value));
 
       document.body.classList.toggle('review-list',reviewing);
-      el('.archive-top h1').textContent=saved?'Reading list':reviewing?'Signed reviews':'Research archive';
+      const heading=saved?'Reading list':reviewing?'Signed reviews':'Research archive';
+      el('.archive-top h1').textContent=issue?(saved?'Reading list · ':'')+'Vol. '+issue.replace('-',' No. '):heading;
+      if(clearIssue)clearIssue.hidden=!issue;
       el('.review-help').hidden=!reviewing;
       for(const entry of rowInfo){
         const reveal=entry.row.querySelector('.abstract-toggle');
@@ -260,13 +266,14 @@
       type.value=tab.dataset.collection;sync();
     });
     sync=()=>{
+      if(type.value!=='article')issue='';
       updateTabs();
       const tokens=norm(q.value.trim()).split(/\s+/);
       let count=0;
       const sorted=fields.slice().sort((a,b)=>order.value==='title'? a.title.localeCompare(b.title):(order.value==='old'?1:-1)*a.row.dataset.day.localeCompare(b.row.dataset.day));
       for(const {row,index} of sorted){
         const data=row.dataset;
-        row.hidden=!((!saved||library.has(data.id))&&(!field.value||data.field===field.value)&&(!type.value||type.value===data.kind||type.value==='review'&&data.review==='1')&&tokens.every(w=>index.includes(w)));
+        row.hidden=!((!issue||data.issue===issue)&&(!saved||library.has(data.id))&&(!field.value||data.field===field.value)&&(!type.value||type.value===data.kind||type.value==='review'&&data.review==='1')&&tokens.every(w=>index.includes(w)));
         if(!row.hidden)count++;
         out.append(row);
       }
@@ -280,13 +287,14 @@
       el('.empty p').textContent=zero?'Use the bookmark beside any paper to save it in this browser.':'Try another search term or choose a different collection.';
       {
         const next=new URL(location.href);next.search='';
-        for(const [k,v] of Object.entries({q:q.value,field:field.value,type:type.value,sort:order.value==='recent'?'':order.value,saved:saved?'1':''}))if(v)next.searchParams.set(k,v);
+        for(const [k,v] of Object.entries({q:q.value,field:field.value,type:type.value,issue,sort:order.value==='recent'?'':order.value,saved:saved?'1':''}))if(v)next.searchParams.set(k,v);
         const state={archive:next.search};
         if(local)history.replaceState(state,'');
         else history.replaceState(state,'',next.href);
       }
     };
     for(const select of [field,type,order])select.addEventListener('change',sync);
+    clearIssue?.addEventListener('click',()=>{issue='';sync();el('[data-collection="article"]').focus({preventScroll:true})});
     q.addEventListener('input',sync);
     star.addEventListener('click',()=>{saved=!saved;sync()});
     for(const btn of all('.reset'))btn.addEventListener('click',()=>{q.value='';type.value='';field.value='';order.value='recent';saved=false;sync();q.focus()});

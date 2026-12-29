@@ -57,13 +57,14 @@
               padding-left:0.875rem; border-left:1px solid rgba(246,242,243,0.25); }
   .bar-right { margin-left:auto; display:flex; align-items:center; gap:0.875rem; }
   .bar-back {
-    font-size:0.75rem; font-weight:550; text-decoration:none; white-space:nowrap;
-    color:rgba(246,242,243,0.7); border:1px solid rgba(246,242,243,0.28);
+    display:inline-flex; align-items:center; justify-content:center; gap:0.45rem; min-height:44px;
+    font-size:0.875rem; font-weight:550; text-decoration:none; white-space:nowrap;
+    color:#F6F2F3; border:1px solid rgba(246,242,243,0.45);
     padding:0.375rem 0.75rem; border-radius:2px;
     transition:color 130ms ease, border-color 130ms ease, background-color 130ms ease;
   }
   .bar-back:hover { color:#F6F2F3; border-color:#F6F2F3; background:rgba(246,242,243,0.08); }
-  @media (max-width:32rem) { .bar-back span.long { display:none; } }
+  @media (max-width:32rem) { .bar-right { flex-wrap:wrap; gap:0.5rem; } .mark-sub { display:none; } }
   .whoami { font-family:var(--mono); font-size:0.6875rem;
             color:rgba(246,242,243,0.65); text-align:right; line-height:1.5; }
   .whoami b { color:#F6F2F3; font-weight:600; }
@@ -222,7 +223,7 @@
     <a class="mark" href="./" title="Back to the journal"><svg class="mark-glyph" viewBox="0 0 877 512" aria-hidden="true" focusable="false"><defs><linearGradient id="rmb" x1="73.36" y1="332.18" x2="295.32" y2="251.39" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity="0.2"/><stop offset="1" stop-color="currentColor" stop-opacity="1"/></linearGradient></defs><line x1="73.36" y1="332.18" x2="295.32" y2="251.39" stroke="url(#rmb)" stroke-width="52.24" stroke-linecap="round"/><line x1="537.93" y1="268.00" x2="714.57" y2="457.30" stroke="#6E3AD6" stroke-width="56.78" stroke-linecap="round"/><line x1="541.81" y1="263.24" x2="762.71" y2="398.30" stroke="#2E5FE0" stroke-width="56.78" stroke-linecap="round"/><line x1="543.54" y1="259.79" x2="784.11" y2="355.51" stroke="#0E93B8" stroke-width="56.78" stroke-linecap="round"/><line x1="544.57" y1="256.49" x2="796.88" y2="314.59" stroke="#2E9B4F" stroke-width="56.78" stroke-linecap="round"/><line x1="545.08" y1="253.13" x2="803.24" y2="272.95" stroke="#D89A16" stroke-width="56.78" stroke-linecap="round"/><line x1="545.12" y1="250.15" x2="803.64" y2="235.95" stroke="#D2542E" stroke-width="56.78" stroke-linecap="round"/><path d="M 408.88 54.70 L 636.00 448.08 L 181.76 448.08 Z" fill="currentColor"/><line x1="295.32" y1="251.39" x2="522.44" y2="251.39" stroke="var(--plate, #0B090A)" stroke-width="24.98" stroke-linecap="round"/></svg><span>PRISM</span></a>
     <span class="mark-sub">Editorial portal</span>
     <div class="bar-right">
-      <a class="bar-back" href="./">&larr; <span class="long">Back to the </span>journal</a>
+      <a class="bar-back" href="index.html"><svg class="pi" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10.5 12 2l10 8.5M4.5 9v12H10v-7h4v7h5.5V9"/></svg>Home</a>
       <div class="whoami hidden" id="whoami"></div>
       <button class="btn btn-ghost btn-sm hidden" id="signout"
               style="border-color:rgba(246,242,243,.35);color:#F6F2F3"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg>Sign out</button>

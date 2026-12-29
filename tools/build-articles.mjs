@@ -12,7 +12,7 @@
 //
 // Run it after accepting an article, then commit the result.
 
-import { writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,8 +41,8 @@ const RECS = {
 const CRITERIA = [["sound", "Sound"], ["honest", "Honest"],
                   ["checkable", "Checkable"], ["legible", "Legible"]];
 
-// The public identifier. Built from the article number, which counts only what
-// was published — never from ms_number, which counts what was submitted.
+// Article numbers continue across issues within a volume. Vol. 1, No. 1
+// already owns PRISM-1-001 through PRISM-1-005 as hand-edited static pages.
 const artId = (a) => `PRISM-${a.volume ?? 1}-${String(a.article_no ?? 0).padStart(3, "0")}`;
 const citationOf = (a) => {
   const names = [a.author_name, ...String(a.coauthors || "").split("\n")
@@ -112,8 +112,11 @@ function jsonLd(a, url) {
     license: "https://creativecommons.org/licenses/by/4.0/",
     isAccessibleForFree: true, url,
     publisher: { "@type": "Organization", name: JOURNAL },
-    isPartOf: { "@type": "Periodical", name: JOURNAL },
-  }, null, 2);
+    identifier: artId(a),
+    isPartOf: { "@type": "PublicationIssue", issueNumber: a.issue,
+      isPartOf: { "@type": "PublicationVolume", volumeNumber: a.volume,
+        isPartOf: { "@type": "Periodical", name: JOURNAL } } },
+  }, null, 2).replaceAll("<", "\\u003c");
 }
 
 /* ------------------------------------------------------------------- page */
@@ -130,9 +133,14 @@ function reviewBlock(r, n) {
   </article>`;
 }
 
-function page(a, reviews, decisions) {
+function page(a, reviews, decisions, prefix = "../") {
   const url = `${SITE}/articles/${artId(a)}.html`;
   const cite = citationOf(a);
+  const sodium = a.volume === 1 && a.issue === 2;
+  const light = sodium ? "--issue:#D89A16;--issue-ink:#8A5C08;--issue-wash:#FBF3E2"
+                       : "--issue:#C4213D;--issue-ink:#A3132E;--issue-wash:#FBEDEF";
+  const dark = sodium ? "--issue:#E8B846;--issue-ink:#EFC65E;--issue-wash:#2A2110"
+                      : "--issue:#FF5F73;--issue-ink:#FF7385;--issue-wash:#2A1418";
 
   return `<!doctype html>
 <html lang="en">
@@ -143,10 +151,10 @@ function page(a, reviews, decisions) {
 <meta name="description" content="${esc(String(a.abstract).slice(0, 180))}">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="${url}">
-<link rel="icon" href="../favicon.ico" sizes="48x48">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="manifest" href="../site.webmanifest">
+<link rel="icon" href="${prefix}favicon.ico" sizes="48x48">
+<link rel="icon" href="${prefix}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${prefix}apple-touch-icon.png">
+<link rel="manifest" href="${prefix}site.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBFAF9">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F0C0E">
 
@@ -171,16 +179,16 @@ ${jsonLd(a, url)}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B090A'/%3E%3Cpath d='M16 6 L27 25 L5 25 Z' fill='none' stroke='%23F6F2F3' stroke-width='1.6'/%3E%3Cpath d='M2 15 L11.5 15' stroke='%23FFFDFA' stroke-width='1.6'/%3E%3Cpath d='M20 20 L31 22' stroke='%23C4213D' stroke-width='1.4'/%3E%3Cpath d='M20 20 L31 16' stroke='%232E9B4F' stroke-width='1.4'/%3E%3C/svg%3E">
 
 <style>
-  :root{--issue:#C4213D;--issue-ink:#A3132E;--issue-wash:#FBEDEF;--paper:#FBFAF9;
+  :root{${light};--paper:#FBFAF9;
     --surface:#fff;--ink:#1A1416;--ink-2:#574D52;--ink-3:#8A7E83;--rule:#E5DFE0;
     --rule-2:#F1ECED;--plate:#0B090A;
     --serif:"Hoefler Text","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
     --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;}
-  @media (prefers-color-scheme:dark){:root{--issue:#FF5F73;--issue-ink:#FF7385;
-    --issue-wash:#2A1418;--paper:#0F0C0E;--surface:#171316;--ink:#F2ECEE;
+  @media (prefers-color-scheme:dark){:root{${dark};
+    --paper:#0F0C0E;--surface:#171316;--ink:#F2ECEE;
     --ink-2:#A79BA0;--ink-3:#7B6F74;--rule:#2B2428;--rule-2:#201A1D;}}
-  :root[data-theme="dark"]{--issue:#FF5F73;--issue-ink:#FF7385;--issue-wash:#2A1418;
+  :root[data-theme="dark"]{${dark};
     --paper:#0F0C0E;--surface:#171316;--ink:#F2ECEE;--ink-2:#A79BA0;--ink-3:#7B6F74;
     --rule:#2B2428;--rule-2:#201A1D;}
   *,*::before,*::after{box-sizing:border-box}
@@ -190,14 +198,13 @@ ${jsonLd(a, url)}
   :focus-visible{outline:2px solid var(--issue);outline-offset:2px}
 
   .bar{background:var(--plate);color:#F6F2F3;border-bottom:2px solid var(--issue)}
-  .bar-in{max-width:52rem;margin:0 auto;padding:.75rem 1.25rem;display:flex;
-    align-items:center;gap:1rem;flex-wrap:wrap}
-  .mark{font-family:var(--serif);font-size:1.25rem;letter-spacing:.14em;
-    text-decoration:none;color:inherit}
-  .bar a.back{margin-left:auto;font-size:.75rem;font-weight:550;text-decoration:none;
-    color:rgba(246,242,243,.72);border:1px solid rgba(246,242,243,.28);
-    padding:.3125rem .6875rem;border-radius:2px}
-  .bar a.back:hover{color:#F6F2F3;border-color:#F6F2F3}
+  .bar-in{max-width:52rem;margin:0 auto;padding:.5rem 1rem;display:flex;
+    align-items:center;gap:.5rem;flex-wrap:wrap}
+  .bar-in a{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem;
+    color:inherit;font-size:.875rem;font-weight:550;text-underline-offset:.25em}
+  .bar-in a:hover{color:var(--issue)}
+  .bar-in .mark{margin-right:auto;font:1.25rem var(--serif);letter-spacing:.14em;
+    text-decoration:none}
 
   main{max-width:52rem;margin:0 auto;padding:2.5rem 1.25rem 6rem}
 
@@ -265,7 +272,7 @@ ${jsonLd(a, url)}
   @media print {
     :root {
       --paper:#fff; --surface:#fff; --ink:#000; --ink-2:#333; --ink-3:#555;
-      --rule:#bbb; --rule-2:#e6e6e6; --issue:#A3132E; --issue-ink:#A3132E;
+      --rule:#bbb; --rule-2:#e6e6e6; ${light}; --issue:var(--issue-ink);
     }
     body { background:#fff; font-family:var(--serif); font-size:10.5pt; line-height:1.5; }
     .bar, .back, .noprint { display:none !important; }
@@ -314,10 +321,11 @@ ${jsonLd(a, url)}
 </head>
 <body>
 
-<div class="bar"><div class="bar-in">
-  <a class="mark" href="../">PRISM</a>
-  <a class="back" href="../#issues">&larr; All articles</a>
-</div></div>
+<header class="bar"><nav class="bar-in" aria-label="Primary">
+  <a class="mark" href="${prefix}index.html">PRISM</a>
+  <a href="${prefix}index.html">Home</a>
+  <a href="${prefix}archive.html?type=article">All articles</a>
+</nav></header>
 
 <main>
   <div class="print-head">
@@ -400,7 +408,7 @@ function homepageList(articles) {
     const names = [a.author_name, ...String(a.coauthors || "").split("\n")
       .map((x) => x.split(",")[0].trim()).filter(Boolean)].join(", ");
     const href = `articles/${artId(a)}.html`;
-    return `        <li>
+    return `        <li data-generated-article="${artId(a)}">
           <p class="paper-kicker">${esc(TYPES[a.article_type] || a.article_type)}
             <span class="sec">· ${esc(SECTIONS[a.section] || a.section)}</span></p>
           <h3 class="paper-title"><a href="${href}">${esc(a.title)}</a></h3>
@@ -409,7 +417,7 @@ function homepageList(articles) {
           <p class="paper-links">
             <a href="${href}">Read</a>
             <a href="articles/${artId(a)}.pdf" download>PDF</a>
-            <span class="rr">${esc(artId(a))} · ${human(a.updated_at)} · CC BY 4.0</span>
+            <span class="rr">${esc(artId(a))} · Vol. ${a.volume} No. ${a.issue} · ${human(a.updated_at)} · CC BY 4.0</span>
           </p>
         </li>`;
   }).join("\n");
@@ -436,22 +444,24 @@ function applyOrder(articles) {
   return articles.slice().sort((a, b) => at(a) - at(b));
 }
 
-function writeHomepage(articles, outFile) {
-  articles = applyOrder(articles);
-  const file = join(ROOT, "index.html");
-  let html = readFileSync(file, "utf8");
-  const body = articles.length
-    ? `      <ol class="papers">\n${homepageList(articles)}\n      </ol>`
-    : null;
-  if (!body) { console.log("  homepage: no articles, empty state left in place"); return; }
-
-  html = html.replace(/(<!--ARTICLES:START-->)[\s\S]*?(<!--ARTICLES:END-->)/,
-    `$1\n${body}\n      $2`);
-  html = html.replace(/(<!--ARTICLES:COUNT-->)[\s\S]*?(<!--\/ARTICLES:COUNT-->)/,
-    `$1${articles.length} article${articles.length === 1 ? "" : "s"}$2`);
-  writeFileSync(outFile || file, html);
-  console.log(`  homepage: ${articles.length} article(s) listed`
-    + (outFile ? ` -> ${outFile.split("/").pop()}` : ""));
+// The database covers only part of the journal. Keep every hand-edited entry,
+// working paper, and previously generated entry omitted from this response.
+function homepage(articles) {
+  const html = readFileSync(join(ROOT, "index.html"), "utf8");
+  const list = /(<!--ARTICLES:START-->\s*<ol class="papers">)([\s\S]*?)(\s*<\/ol>)/;
+  const count = /<!--ARTICLES:COUNT-->\d+ articles?/;
+  if (!list.test(html) || !count.test(html)) throw new Error("Missing homepage article list or count.");
+  const incoming = new Set(articles.map(artId));
+  let total;
+  const merged = html.replace(list, (_, start, rows, end) => {
+    const keep = rows.replace(/\n *<li data-generated-article="(PRISM-\d+-\d+)">[\s\S]*?<\/li>/g,
+      (row, id) => incoming.has(id) ? "" : row);
+    const listed = new Set(Array.from(keep.matchAll(/href="articles\/(PRISM-\d+-\d+)\.html"/g), m => m[1]));
+    const additions = applyOrder(articles.filter(a => !listed.has(artId(a))));
+    total = listed.size + additions.length;
+    return start + keep + (additions.length ? "\n" + homepageList(additions) : "") + end;
+  });
+  return merged.replace(count, `<!--ARTICLES:COUNT-->${total} article${total === 1 ? "" : "s"}`);
 }
 
 /* ------------------------------------------------------------------- run */
@@ -463,8 +473,8 @@ const FIX = process.argv.indexOf("--fixture");
 if (FIX !== -1) {
   const f = JSON.parse(readFileSync(process.argv[FIX + 1], "utf8"));
   writeFileSync(join(ROOT, "preview-article.html"),
-    page(f.article, f.reviews || [], f.decisions || []));
-  writeHomepage([f.article], join(ROOT, "preview-index.html"));
+    page(f.article, f.reviews || [], f.decisions || [], ""));
+  writeFileSync(join(ROOT, "preview-index.html"), homepage([f.article]));
   console.log("preview-article.html + preview-index.html written (not published)");
   process.exit(0);
 }
@@ -500,7 +510,7 @@ if (SAMPLE) {
     created_at: a.updated_at,
     letter: "Both referees judge the work sound and reproducible, and both ask for the same two clarifications. I agree with them.\n\nBinding: address the spatial autocorrelation point explicitly, and separate surface temperature from air temperature wherever the discussion slides between them. Neither requires new analysis.\n\nOptional: the figure palette and the scene dates.\n\nI am accepting on the strength of the deposited data. Referee 2 reproduced your regressions from it, which is the standard this journal is trying to hold." }];
 
-  writeFileSync(join(ROOT, "preview-article.html"), page(a, reviews, decisions));
+  writeFileSync(join(ROOT, "preview-article.html"), page(a, reviews, decisions, ""));
   console.log("preview-article.html written (fixture — not published)");
 } else {
   let articles;
@@ -524,25 +534,34 @@ if (SAMPLE) {
   ]);
   ISSN = settings?.[0]?.issn || null;
   if (!ISSN) console.log("  (no ISSN set yet — citation_issn omitted)");
-  // Never wipe the archive on an empty result. A transient API failure, an
-  // expired key or a paused project all return zero rows, and deleting every
-  // published article because a fetch came back empty is not a recoverable
-  // mistake — the pages are what readers and Scholar already have URLs for.
-  if (!articles.length) {
-    console.error("published_articles returned no rows — refusing to clear articles/.");
-    console.error("If the archive really should be empty, delete the directory by hand.");
-    process.exit(1);
-  }
-  if (existsSync(OUT)) rmSync(OUT, { recursive: true });
-  mkdirSync(OUT, { recursive: true });
+  // Preflight the whole batch. Only pages owned by this builder can be refreshed.
+  const pages = new Map();
   for (const a of articles) {
-    writeFileSync(join(OUT, `${artId(a)}.html`),
-      page(a, reviews.filter((r) => r.manuscript_id === a.id),
-              decisions.filter((d) => d.manuscript_id === a.id)));
+    if (![a.volume, a.issue, a.article_no].every(n => Number.isSafeInteger(n) && n > 0)) {
+      throw new Error("Missing or invalid publication numbers. Check the acceptance record.");
+    }
+    const id = artId(a);
+    if (a.volume === 1 && (a.issue === 1 || a.article_no <= 5)) {
+      throw new Error(`${id}: Vol. 1 No. 1 is closed and article numbers 001–005 are reserved.`);
+    }
+    if (pages.has(id)) throw new Error(`Duplicate publication identifier: ${id}`);
+    const file = join(OUT, `${id}.html`);
+    const marker = `<!-- Generated by tools/build-articles.mjs for ${id}, issue ${a.issue} -->`;
+    if (existsSync(file) && !readFileSync(file, "utf8").endsWith(marker + "\n")) {
+      throw new Error(`Refusing to overwrite an existing article: ${id}`);
+    }
+    pages.set(id, page(a, reviews.filter(r => r.manuscript_id === a.id),
+                          decisions.filter(d => d.manuscript_id === a.id)) + marker + "\n");
   }
-  writeFileSync(join(ROOT, "sitemap.txt"),
-    [`${SITE}/`, ...articles.map((a) => `${SITE}/articles/${artId(a)}.html`)].join("\n"));
-  writeHomepage(articles);
-  console.log(`${articles.length} article page(s) written to articles/`);
-  console.log(readdirSync(OUT).map((f) => "  " + f).join("\n"));
+  const index = homepage(articles);
+  const sitemap = join(ROOT, "sitemap.txt");
+  const urls = new Set(readFileSync(sitemap, "utf8").trim().split(/\r?\n/));
+  mkdirSync(OUT, { recursive: true });
+  for (const [id, html] of pages) {
+    writeFileSync(join(OUT, `${id}.html`), html);
+    urls.add(`${SITE}/articles/${id}.html`);
+  }
+  writeFileSync(sitemap, [...urls].join("\n") + "\n");
+  writeFileSync(join(ROOT, "index.html"), index);
+  console.log(`${pages.size} article page(s) written to articles/`);
 }

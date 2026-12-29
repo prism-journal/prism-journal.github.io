@@ -589,7 +589,10 @@ create table if not exists public.journal_settings (
   issn           text,
   updated_at     timestamptz not null default now()
 );
-insert into public.journal_settings (id) values (1) on conflict (id) do nothing;
+-- The first five papers were published as static files in Vol. 1, No. 1.
+-- Seed the current issue on a fresh install only. Never reset a live journal.
+insert into public.journal_settings (id, current_volume, current_issue)
+  values (1, 1, 2) on conflict (id) do nothing;
 
 alter table public.journal_settings enable row level security;
 drop policy if exists "anyone reads settings" on public.journal_settings;
@@ -619,8 +622,10 @@ alter table public.manuscripts add column if not exists volume     int;
 alter table public.manuscripts add column if not exists issue      int;
 alter table public.manuscripts add column if not exists article_no int;
 
-create unique index if not exists manuscripts_article_no_idx
-  on public.manuscripts(volume, issue, article_no)
+-- Article identifiers and public URLs are PRISM-{volume}-{article_no}.
+-- Never start over within a volume, even when the issue changes.
+create unique index if not exists manuscripts_volume_article_no_idx
+  on public.manuscripts(volume, article_no)
   where article_no is not null;
 
 create or replace function public.assign_article_number()
@@ -633,12 +638,14 @@ begin
   if new.status = 'accepted'
      and (tg_op = 'INSERT' or old.status is distinct from 'accepted')
      and new.article_no is null then
-    select current_volume, current_issue into v, i from public.journal_settings where id = 1;
-    new.volume := coalesce(v, 1);
-    new.issue  := coalesce(i, 1);
-    select coalesce(max(article_no), 0) + 1 into new.article_no
-      from public.manuscripts
-      where volume = new.volume and issue = new.issue;
+    -- Serialize acceptances with each other and with an issue change.
+    select current_volume, current_issue into strict v, i
+      from public.journal_settings where id = 1 for update;
+    new.volume := v;
+    new.issue := i;
+    -- Reserve PRISM-1-001 through PRISM-1-005, which predate this table.
+    select greatest(coalesce(max(article_no), 0), case when v = 1 then 5 else 0 end) + 1
+      into new.article_no from public.manuscripts where volume = v;
   end if;
   return new;
 end $$;

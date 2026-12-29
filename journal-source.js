@@ -27,12 +27,35 @@
     root.setProperty("--issue", trio[0]);
     root.setProperty("--issue-ink", trio[1]);
     root.setProperty("--issue-wash", trio[2]);
-    rows.forEach(function (li, n) { li.setAttribute("aria-current", n === i ? "true" : "false"); });
+    // Previewing a colour never changes which issue is accepting articles.
+    rows.forEach(function (li, n) {
+      li.querySelector(".issue-btn").setAttribute("aria-pressed", String(n === i));
+    });
   }
 
   rows.forEach(function (li, i) {
+    // The spacing of the ink waves follows the relative wavelength of each issue.
+    const chip = li.querySelector(".chip[data-nm]");
+    if (chip) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 108 64");
+      svg.setAttribute("preserveAspectRatio", "none");
+      const pitch = Number(chip.dataset.nm) / 7.5;
+      for (let j = -6; j <= 6; ++j) {
+        const line = document.createElementNS(svg.namespaceURI, "path");
+        const points = [];
+        for (let x = -1; x <= 109; x += 2) {
+          const y = 32 + j * 2.25 + 16 * Math.sin(2 * Math.PI * x / pitch - 1.5 + j * .16);
+          points.push(x + " " + y.toFixed(2));
+        }
+        line.setAttribute("d", "M" + points.join("L"));
+        svg.appendChild(line);
+      }
+      chip.replaceChildren(svg);
+    }
     li.querySelector(".issue-btn").addEventListener("click", function () { apply(i); });
   });
+  apply(active);
   var reset = document.getElementById("issue-reset");
   if (reset) reset.addEventListener("click", function () { apply(active); });
 
