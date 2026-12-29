@@ -1,6 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+/* A recovery or confirmation link can land here rather than on the portal —
+   an email sent before the redirect was set, or a Site URL that points at the
+   root. This page has no way to change a password, so it looked like the link
+   had simply logged the visitor in and done nothing.
+
+   Hand the fragment to the portal untouched; whatever token it carries is
+   still unread, so nothing is spent by moving it. */
+(function () {
+  var h = location.hash || "";
+  var q = location.search || "";
+  var isAuthLink = /(^|[#&])(access_token|error_description|error_code)=/.test(h)
+                || /[?&](token_hash|mode)=/.test(q);
+  if (isAuthLink && !/portal\.html$/.test(location.pathname)) {
+    location.replace("./portal.html" + q + h);
+  }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRISM — A Multidisciplinary Journal of Student Research</title>
@@ -29,1053 +47,56 @@
 <meta name="twitter:description" content="An open-access multidisciplinary journal of secondary-school research. Reviewed and decided by students, published with the full review record.">
 
 
-<style>
-  /* baseline reset — the page's own stylesheet follows and owns everything else */
-  *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; }
-  canvas, svg { display: block; }
-</style>
-</head>
-<body>
-
-<style>
-  /* ============================================================
-     PRISM — visual system
-     Constant : white light, the prism, the typography, the grid.
-     Variable : --issue, one colour per issue, drawn from the
-                dispersion fan. Change the three --issue tokens
-                below and the whole publication re-skins.
-     ============================================================ */
-
-  :root {
-    /* --- ISSUE COLOUR — Vol. 1, No. 1 : 656 nm (H-alpha) --- */
-    --issue:      #C4213D;
-    --issue-ink:  #A3132E;   /* text-safe on paper */
-    --issue-wash: #FBEDEF;
-
-    /* --- constants --- */
-    --paper:   #FBFAF9;
-    --surface: #FFFFFF;
-    --ink:     #1A1416;
-    --ink-2:   #574D52;
-    --ink-3:   #8A7E83;
-    --rule:    #E5DFE0;
-    --rule-2:  #F1ECED;
-    --plate:   #0B090A;
-
-    /* dispersion — the six sections, in wavelength order */
-    --w-violet: #6E3AD6;
-    --w-blue:   #2E5FE0;
-    --w-cyan:   #0E93B8;
-    --w-green:  #2E9B4F;
-    --w-amber:  #D89A16;
-    --w-red:    #D2542E;
-
-    --serif: "Hoefler Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", Consolas, monospace;
-
-    --measure: 34rem;
-    --rail-w: 15rem;
-    --pad: clamp(1.25rem, 4vw, 3.5rem);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --issue:      #FF5F73;
-      --issue-ink:  #FF7385;
-      --issue-wash: #2A1418;
-      --paper:   #0F0C0E;
-      --surface: #171316;
-      --ink:     #F2ECEE;
-      --ink-2:   #A79BA0;
-      --ink-3:   #7B6F74;
-      --rule:    #2B2428;
-      --rule-2:  #201A1D;
-      --w-violet: #9A73F0;
-      --w-blue:   #6E93F5;
-      --w-cyan:   #3FB8DC;
-      --w-green:  #56C077;
-      --w-amber:  #E8B846;
-      --w-red:    #EE7A52;
-    }
-  }
-
-  :root[data-theme="dark"] {
-    --issue:      #FF5F73;
-    --issue-ink:  #FF7385;
-    --issue-wash: #2A1418;
-    --paper:   #0F0C0E;
-    --surface: #171316;
-    --ink:     #F2ECEE;
-    --ink-2:   #A79BA0;
-    --ink-3:   #7B6F74;
-    --rule:    #2B2428;
-    --rule-2:  #201A1D;
-    --w-violet: #9A73F0;
-    --w-blue:   #6E93F5;
-    --w-cyan:   #3FB8DC;
-    --w-green:  #56C077;
-    --w-amber:  #E8B846;
-    --w-red:    #EE7A52;
-  }
-
-  :root[data-theme="light"] {
-    --issue:      #C4213D;
-    --issue-ink:  #A3132E;
-    --issue-wash: #FBEDEF;
-    --paper:   #FBFAF9;
-    --surface: #FFFFFF;
-    --ink:     #1A1416;
-    --ink-2:   #574D52;
-    --ink-3:   #8A7E83;
-    --rule:    #E5DFE0;
-    --rule-2:  #F1ECED;
-    --w-violet: #6E3AD6;
-    --w-blue:   #2E5FE0;
-    --w-cyan:   #0E93B8;
-    --w-green:  #2E9B4F;
-    --w-amber:  #D89A16;
-    --w-red:    #D2542E;
-  }
-
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 16px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  html { scroll-behavior: smooth; }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-  }
-
-  a { color: inherit; }
-
-  :focus-visible {
-    outline: 2px solid var(--issue);
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-
-  /* ============================ COVER ============================ */
-
-  .cover {
-    position: relative;
-    background: var(--plate);
-    color: #F6F2F3;
-    min-height: clamp(30rem, 74vh, 42rem);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  #scene {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    display: block;
-  }
-
-  .cover-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(105deg, rgba(11,9,10,0.92) 0%, rgba(11,9,10,0.72) 28%, rgba(11,9,10,0) 58%);
-  }
-
-  .cover-inner {
-    position: relative;
-    z-index: 2;
-    padding: clamp(1.75rem, 5vw, 3.75rem) var(--pad);
-    display: flex;
-    flex-direction: column;
-    gap: clamp(1.5rem, 4vw, 2.75rem);
-    flex: 1;
-  }
-
-  .cover-rule {
-    display: flex;
-    align-items: baseline;
-    gap: 0.9rem;
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: rgba(246,242,243,0.55);
-  }
-  .cover-rule .sep { color: rgba(246,242,243,0.28); }
-
-  .wordmark {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(3.5rem, 13vw, 8.5rem);
-    line-height: 0.9;
-    letter-spacing: 0.06em;
-    margin: 0;
-    text-indent: 0.06em;
-  }
-
-  .cover-sub {
-    font-family: var(--serif);
-    font-size: clamp(1.0625rem, 2.2vw, 1.4375rem);
-    line-height: 1.45;
-    color: rgba(246,242,243,0.82);
-    max-width: 27ch;
-    margin: 0.75rem 0 0;
-    text-wrap: balance;
-  }
-
-  .cover-body { max-width: 34rem; }
-
-  .cover-foot {
-    margin-top: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-  }
-
-  .issue-line {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    color: rgba(246,242,243,0.6);
-    font-variant-numeric: tabular-nums;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-  .issue-swatch {
-    width: 0.6875rem;
-    height: 0.6875rem;
-    border-radius: 50%;
-    background: var(--issue);
-    box-shadow: 0 0 0 1px rgba(246,242,243,0.25), 0 0 14px var(--issue);
-    flex: none;
-  }
-
-  .btn-row { display: flex; flex-wrap: wrap; gap: 0.625rem; }
-
-  .btn {
-    font-family: var(--sans);
-    font-size: 0.8125rem;
-    font-weight: 550;
-    letter-spacing: 0.02em;
-    padding: 0.6875rem 1.25rem;
-    border-radius: 2px;
-    text-decoration: none;
-    border: 1px solid transparent;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-    white-space: nowrap;
-  }
-  .btn-solid { background: var(--issue); color: #FFF; }
-  .btn-solid:hover { background: #FFF; color: var(--plate); }
-  .btn-ghost { border-color: rgba(246,242,243,0.35); color: #F6F2F3; }
-  .btn-ghost:hover { border-color: #F6F2F3; background: rgba(246,242,243,0.08); }
-
-  /* ============================ SHELL ============================ */
-
-  .shell {
-    display: grid;
-    grid-template-columns: var(--rail-w) minmax(0, 1fr);
-    gap: 0 clamp(2rem, 6vw, 5rem);
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: 0 var(--pad);
-  }
-
-  /* --- contents rail --- */
-  .rail {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    max-height: 100vh;
-    overflow-y: auto;
-    padding: 2.75rem 0 2rem;
-    border-right: 1px solid var(--rule);
-    margin-right: -1px;
-  }
-
-  .rail-mark {
-    font-family: var(--serif);
-    font-size: 1.375rem;
-    letter-spacing: 0.14em;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 0.42rem;
-    margin-bottom: 0.25rem;
-  }
-  /* The glyph is sized in em so it tracks the wordmark at every breakpoint.
-     Its prism inherits currentColor and the ray inside it is painted in
-     --paper, so both follow the theme without a second file. */
-  .rail-glyph {
-    width: 1.62em;
-    height: auto;
-    flex: none;
-  }
-  .rail-tag {
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    margin-bottom: 1.75rem;
-  }
-
-  .rail-list { list-style: none; margin: 0; padding: 0 1.25rem 0 0; }
-  .rail-list li { margin: 0; }
-
-  .rail-link {
-    display: flex;
-    gap: 0.6875rem;
-    align-items: baseline;
-    padding: 0.4375rem 0;
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-    text-decoration: none;
-    border-left: 2px solid transparent;
-    padding-left: 0.75rem;
-    margin-left: -0.75rem;
-    transition: color 120ms ease, border-color 120ms ease;
-  }
-  .rail-link .n {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: var(--ink-3);
-    font-variant-numeric: tabular-nums;
-  }
-  .rail-link:hover { color: var(--ink); }
-  .rail-link[aria-current="true"] {
-    color: var(--ink);
-    font-weight: 550;
-    border-left-color: var(--issue);
-  }
-  .rail-link[aria-current="true"] .n { color: var(--issue-ink); }
-
-  .rail-foot {
-    margin-top: 1.75rem;
-    padding: 1rem 1.25rem 0 0;
-    border-top: 1px solid var(--rule-2);
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    line-height: 1.7;
-    letter-spacing: 0.04em;
-    color: var(--ink-3);
-  }
-
-  /* --- main column --- */
-  main { padding: 2.75rem 0 0; min-width: 0; }
-
-  section { padding: 0 0 clamp(3.5rem, 8vw, 6rem); scroll-margin-top: 1.5rem; }
-
-  .eyebrow {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: 0 0 1rem;
-  }
-  .eyebrow::after {
-    content: "";
-    height: 1px;
-    background: var(--rule);
-    flex: 1;
-  }
-
-  h2 {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-    line-height: 1.15;
-    letter-spacing: -0.005em;
-    margin: 0 0 1.25rem;
-    max-width: 20ch;
-    text-wrap: balance;
-  }
-
-  h3 {
-    font-family: var(--sans);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0.005em;
-    margin: 0 0 0.375rem;
-  }
-
-  .lede {
-    font-family: var(--serif);
-    font-size: clamp(1.125rem, 2.1vw, 1.3125rem);
-    line-height: 1.55;
-    color: var(--ink);
-    max-width: var(--measure);
-    margin: 0 0 1.5rem;
-  }
-
-  .prose { max-width: var(--measure); }
-  .prose p {
-    font-family: var(--serif);
-    font-size: 1.0625rem;
-    line-height: 1.68;
-    color: var(--ink-2);
-    margin: 0 0 1.125rem;
-  }
-  .prose p strong { color: var(--ink); font-weight: 600; }
-  .prose p a { color: var(--issue-ink); text-decoration-thickness: 1px; text-underline-offset: 2px; }
-
-  .tbd {
-    color: var(--ink-3);
-    border-bottom: 1px dotted currentColor;
-    font-style: normal;
-    white-space: nowrap;
-  }
-
-  /* --- pull quote / editorial stance --- */
-  .stance {
-    border-left: 2px solid var(--issue);
-    padding: 0.25rem 0 0.25rem 1.5rem;
-    margin: 2rem 0;
-    max-width: var(--measure);
-  }
-  .stance p {
-    font-family: var(--serif);
-    font-size: clamp(1.125rem, 2.3vw, 1.375rem);
-    line-height: 1.45;
-    margin: 0;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-
-  /* --- scope: the six sections --- */
-  .scope {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: 1.75rem 2.5rem;
-  }
-  .scope li { position: relative; padding-top: 0.875rem; }
-  .scope li::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 2.25rem;
-    height: 2px;
-    background: var(--tick);
-  }
-  .scope h3 { margin-bottom: 0.3125rem; }
-  .scope p {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-
-  /* --- criteria --- */
-  .criteria { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: 42rem; }
-  .criteria li {
-    display: grid;
-    grid-template-columns: 2.75rem 1fr;
-    gap: 0 1rem;
-    padding: 1.25rem 0;
-    border-top: 1px solid var(--rule);
-  }
-  .criteria li:last-child { border-bottom: 1px solid var(--rule); }
-  .criteria .k {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    color: var(--issue-ink);
-    padding-top: 0.1875rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .criteria h3 { font-size: 1rem; }
-  .criteria p { margin: 0; font-size: 0.9375rem; color: var(--ink-2); line-height: 1.6; }
-
-  /* --- tables --- */
-  .table-wrap {
-    overflow-x: auto;
-    border-top: 1px solid var(--ink);
-    border-bottom: 1px solid var(--rule);
-    margin: 0 0 1rem;
-  }
-  table { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: 0.875rem; }
-  thead th {
-    text-align: left;
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    font-weight: 400;
-    padding: 0.75rem 1.25rem 0.75rem 0;
-    border-bottom: 1px solid var(--rule);
-    white-space: nowrap;
-  }
-  tbody td {
-    padding: 0.9375rem 1.25rem 0.9375rem 0;
-    border-bottom: 1px solid var(--rule-2);
-    vertical-align: top;
-    color: var(--ink-2);
-    line-height: 1.55;
-  }
-  tbody tr:last-child td { border-bottom: none; }
-  tbody th {
-    text-align: left;
-    padding: 0.9375rem 1.25rem 0.9375rem 0;
-    border-bottom: 1px solid var(--rule-2);
-    vertical-align: top;
-    font-weight: 600;
-    font-size: 0.9375rem;
-    color: var(--ink);
-    white-space: nowrap;
-  }
-  tbody tr:last-child th { border-bottom: none; }
-  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.8125rem; white-space: nowrap; }
-
-  .table-note {
-    font-size: 0.8125rem;
-    color: var(--ink-3);
-    max-width: var(--measure);
-    margin: 0;
-  }
-
-  /* --- figure --- */
-  figure { margin: 2rem 0 2.5rem; }
-  .fig-frame {
-    overflow-x: auto;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    padding: 1.5rem 1.25rem;
-  }
-  .fig-frame svg { display: block; width: 100%; min-width: 34rem; height: auto; color: var(--ink-2); }
-  figcaption {
-    font-size: 0.8125rem;
-    line-height: 1.6;
-    color: var(--ink-3);
-    margin-top: 0.875rem;
-    max-width: var(--measure);
-  }
-  figcaption b { color: var(--ink-2); font-weight: 600; }
-
-  /* --- process stages --- */
-  .stages { list-style: none; margin: 2rem 0 0; padding: 0; counter-reset: st; max-width: 42rem; }
-  .stages li {
-    display: grid;
-    grid-template-columns: 3.25rem 1fr;
-    gap: 0 1rem;
-    padding: 1.375rem 0;
-    border-top: 1px solid var(--rule);
-    position: relative;
-  }
-  .stages li:last-child { border-bottom: 1px solid var(--rule); }
-  .stages .st {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--ink-3);
-    padding-top: 0.25rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .stages h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.625rem; font-size: 1rem; }
-  .stages p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--ink-2); line-height: 1.6; }
-  .who {
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.1875rem 0.5rem;
-    border-radius: 2px;
-    font-weight: 400;
-    white-space: nowrap;
-  }
-  .who-s { background: var(--rule-2); color: var(--ink-2); border: 1px solid var(--rule); }
-  .who-f { background: var(--issue-wash); color: var(--issue-ink); border: 1px solid var(--issue); }
-
-  /* --- definition blocks (author reqs, policies) --- */
-  .defs { margin: 0; display: grid; gap: 0; max-width: 42rem; }
-  .defs > div {
-    padding: 1.25rem 0;
-    border-top: 1px solid var(--rule);
-  }
-  .defs > div:last-child { border-bottom: 1px solid var(--rule); }
-  .defs dt {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    margin: 0 0 0.375rem;
-    display: flex;
-    align-items: baseline;
-    gap: 0.625rem;
-    flex-wrap: wrap;
-  }
-  .defs dd { margin: 0; font-size: 0.9375rem; color: var(--ink-2); line-height: 1.62; }
-  .req {
-    font-family: var(--mono);
-    font-size: 0.5625rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 0.1875rem 0.4375rem;
-    border: 1px solid var(--issue);
-    color: var(--issue-ink);
-    border-radius: 2px;
-    white-space: nowrap;
-  }
-
-  /* --- board --- */
-  .board { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: 0; max-width: 42rem; }
-  .board li {
-    display: grid;
-    grid-template-columns: minmax(0, 13rem) 1fr;
-    gap: 0.25rem 1.5rem;
-    padding: 1.125rem 0;
-    border-top: 1px solid var(--rule);
-  }
-  .board li:last-child { border-bottom: 1px solid var(--rule); }
-  .board .role { font-size: 0.9375rem; font-weight: 600; }
-  .board .duty { font-size: 0.875rem; color: var(--ink-2); line-height: 1.6; }
-
-  /* --- issues / colour system --- */
-  .issues { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; gap: 0; max-width: 42rem; }
-  .issues li {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 9rem) 1fr auto;
-    align-items: baseline;
-    gap: 0 1.25rem;
-    padding: 1rem 0;
-    border-top: 1px solid var(--rule);
-  }
-  .issues li:last-child { border-bottom: 1px solid var(--rule); }
-  .issues .chip {
-    width: 1.75rem;
-    height: 0.5rem;
-    border-radius: 1px;
-    background: var(--c);
-    align-self: center;
-  }
-  .issues .vol { font-family: var(--mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .issues .nm { font-size: 0.875rem; color: var(--ink-2); }
-  .issues .st2 {
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    white-space: nowrap;
-  }
-  .issues li.now .st2 { color: var(--issue-ink); }
-  .issues li.now .vol { font-weight: 600; }
-
-  /* --- submit panel --- */
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-top: 2px solid var(--issue);
-    border-radius: 3px;
-    padding: clamp(1.5rem, 4vw, 2.5rem);
-    max-width: 42rem;
-  }
-  .panel h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; margin-bottom: 0.75rem; }
-  .panel p { font-size: 0.9375rem; color: var(--ink-2); line-height: 1.62; margin: 0 0 1.25rem; max-width: 40ch; }
-  .panel .btn-solid:hover { background: var(--ink); color: var(--paper); }
-  .panel .btn-ghost { border-color: var(--rule); color: var(--ink); }
-  .panel .btn-ghost:hover { border-color: var(--ink); background: transparent; }
-
-  .checklist { list-style: none; margin: 1.5rem 0 0; padding: 1.25rem 0 0; border-top: 1px solid var(--rule-2); display: grid; gap: 0.5rem; }
-  .checklist li {
-    font-size: 0.875rem;
-    color: var(--ink-2);
-    display: grid;
-    grid-template-columns: 1.125rem 1fr;
-    gap: 0.5rem;
-    line-height: 1.55;
-  }
-  .checklist li::before {
-    content: "";
-    width: 0.625rem;
-    height: 0.625rem;
-    border: 1px solid var(--issue);
-    border-radius: 1px;
-    margin-top: 0.4375rem;
-  }
-
-  /* ============================ FOOTER ============================ */
-
-  footer {
-    border-top: 1px solid var(--rule);
-    margin-top: 2rem;
-    background: var(--surface);
-  }
-  .foot-inner {
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: clamp(2rem, 5vw, 3.25rem) var(--pad);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 2rem 2.5rem;
-  }
-  .foot-col h4 {
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--ink-3);
-    font-weight: 400;
-    margin: 0 0 0.75rem;
-  }
-  .foot-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4375rem; }
-  .foot-col li, .foot-col p { font-size: 0.8125rem; color: var(--ink-2); line-height: 1.6; margin: 0; }
-  .foot-col a { text-decoration: none; }
-  .foot-col a:hover { color: var(--issue-ink); text-decoration: underline; text-underline-offset: 2px; }
-  .foot-mark { font-family: var(--serif); font-size: 1.5rem; letter-spacing: 0.12em; margin: 0 0 0.5rem; }
-  .foot-legal {
-    border-top: 1px solid var(--rule-2);
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: 1.25rem var(--pad) 2.5rem;
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.05em;
-    color: var(--ink-3);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-  }
-
-
-  /* ============================ TOP UTILITY BAR ============================ */
-  .topbar { background: var(--plate); color: #F6F2F3; }
-  .topbar-in {
-    max-width: 78rem; margin: 0 auto;
-    padding: 0.5rem var(--pad);
-    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-    border-bottom: 1px solid rgba(246,242,243,0.12);
-  }
-  .topbar-tag {
-    font-family: var(--mono); font-size: 0.625rem; letter-spacing: 0.1em;
-    text-transform: uppercase; color: rgba(246,242,243,0.45);
-  }
-  .topbar-links { margin-left: auto; display: flex; align-items: center; gap: 0.25rem; }
-  .topbar-links a {
-    font-size: 0.75rem; font-weight: 550; letter-spacing: 0.01em;
-    color: rgba(246,242,243,0.75); text-decoration: none;
-    padding: 0.375rem 0.75rem; border-radius: 2px; white-space: nowrap;
-    border: 1px solid transparent; transition: color 130ms ease, border-color 130ms ease;
-  }
-  .topbar-links a:hover { color: #F6F2F3; }
-  .topbar-links a.tb-cta { border-color: rgba(246,242,243,0.35); }
-  .topbar-links a.tb-cta:hover { border-color: #F6F2F3; background: rgba(246,242,243,0.08); }
-  .topbar-links .who {
-    font-family: var(--mono); font-size: 0.625rem; letter-spacing: 0.06em;
-    color: rgba(246,242,243,0.5); padding-right: 0.5rem; white-space: nowrap;
-  }
-  .topbar-links button.linklike {
-    font: inherit; font-size: 0.75rem; font-weight: 550; background: none; cursor: pointer;
-    color: rgba(246,242,243,0.75); border: 1px solid transparent;
-    padding: 0.375rem 0.75rem; border-radius: 2px;
-  }
-  .topbar-links button.linklike:hover { color: #F6F2F3; }
-  .rail-auth button.linklike {
-    font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer;
-    background: transparent; border: 1px solid var(--rule); color: var(--ink);
-    padding: 0.4375rem 0.625rem; border-radius: 2px;
-  }
-  .rail-auth button.linklike:hover { border-color: var(--ink); }
-  @media (max-width: 34rem) {
-    .topbar-tag { display: none; }
-    .topbar-links { margin-left: 0; width: 100%; justify-content: flex-start; }
-  }
-
-  /* sign-in reachable from the sticky contents rail as well */
-  .rail-auth { display: flex; flex-direction: column; gap: 0.375rem; margin: 1.5rem 1.25rem 0 0; }
-  .rail-auth a {
-    font-size: 0.75rem; font-weight: 600; text-decoration: none; text-align: center;
-    padding: 0.4375rem 0.625rem; border-radius: 2px; border: 1px solid var(--rule); color: var(--ink);
-  }
-  .rail-auth a.primary { background: var(--issue); border-color: var(--issue); color: #fff; }
-  .rail-auth a:hover { border-color: var(--ink); }
-  .rail-auth a.primary:hover { background: var(--ink); border-color: var(--ink); }
-
-
-
-
-  /* ===================== ARTICLE-LED HOME ===================== */
-  .latest { margin: 0 0 clamp(3rem,7vw,5rem); }
-  .latest-head { display:flex; align-items:baseline; gap:1rem; flex-wrap:wrap;
-    padding-bottom:.75rem; border-bottom:2px solid var(--ink); margin-bottom:0; }
-  .latest-head h2 { margin:0; font-family:var(--serif); font-weight:400; font-size:1.5rem; }
-  .latest-head .count { font-family:var(--mono); font-size:.6875rem; letter-spacing:.08em;
-    text-transform:uppercase; color:var(--ink-3); margin-left:auto; }
-
-  ol.papers { list-style:none; margin:0; padding:0; }
-  ol.papers > li { border-bottom:1px solid var(--rule); padding:1.5rem 0; }
-  .paper-kicker { font-family:var(--mono); font-size:.625rem; letter-spacing:.1em;
-    text-transform:uppercase; color:var(--issue-ink); margin:0 0 .4375rem; }
-  .paper-kicker .sec { color:var(--ink-3); }
-  .paper-title { font-family:var(--serif); font-size:1.25rem; line-height:1.28;
-    margin:0 0 .4375rem; text-wrap:balance; }
-  .paper-title a { color:inherit; text-decoration:none; }
-  .paper-title a:hover { color:var(--issue-ink); }
-  .paper-authors { font-size:.875rem; color:var(--ink-2); margin:0 0 .5rem; }
-  .paper-abs { font-size:.9375rem; color:var(--ink-2); margin:0 0 .75rem; max-width:70ch;
-    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .paper-links { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;
-    font-family:var(--mono); font-size:.6875rem; }
-  .paper-links a { text-decoration:none; border:1px solid var(--rule); border-radius:2px;
-    padding:.25rem .625rem; color:var(--ink-2); }
-  .paper-links a:hover { border-color:var(--issue); color:var(--issue-ink); }
-  .paper-links .rr { color:var(--ink-3); border:none; padding-left:0; }
-
-  /* Empty state: a journal with nothing to read must say what it wants, not
-     show an empty shelf. */
-  .no-papers { border:1px solid var(--rule); border-left:3px solid var(--issue);
-    border-radius:3px; background:var(--surface); padding:clamp(1.5rem,4vw,2.25rem); }
-  .no-papers h3 { font-family:var(--serif); font-weight:400; font-size:1.375rem; margin:0 0 .625rem; }
-  .no-papers p { color:var(--ink-2); max-width:58ch; margin:0 0 1rem; }
-  .no-papers .btn-row { margin:0; }
-
-  /* ===================== DISPERSION KEY ===================== */
-  /* Six discrete bands, not a smooth rainbow: they are the six section colours
-     used by the ticks below, so this reads as the key to that list rather than
-     as decoration. It sits here and nowhere else, because this is the only
-     place on the page where a wavelength stands for something. */
-  .scope-key {
-    height: 3px;
-    border-radius: 2px;
-    margin: 0 0 0.75rem;
-    background: linear-gradient(to right,
-      var(--w-violet) 0 16.667%, var(--w-blue) 16.667% 33.333%,
-      var(--w-cyan) 33.333% 50%,  var(--w-green) 50% 66.667%,
-      var(--w-amber) 66.667% 83.333%, var(--w-red) 83.333% 100%);
-  }
-  .scope-key-note {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--ink-3);
-    margin: 0 0 2rem;
-  }
-
-  /* ===================== FULL-COLUMN STATEMENT BAND ===================== */
-  /* Spans the whole main column rather than the 34rem measure, which breaks
-     the single-column rhythm without fighting the rail's grid track. */
-  .statement-band {
-    background: var(--plate);
-    color: #F6F2F3;
-    border-radius: 3px;
-    padding: clamp(2rem, 5vw, 3.5rem) clamp(1.5rem, 4vw, 3rem);
-    margin: 0 0 clamp(3.5rem, 8vw, 6rem);
-    position: relative;
-    overflow: hidden;
-  }
-  .statement-band::before {
-    content: "";
-    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: linear-gradient(to bottom,
-      var(--w-violet), var(--w-blue), var(--w-cyan),
-      var(--w-green), var(--w-amber), var(--w-red));
-  }
-  .statement-band blockquote {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: clamp(1.375rem, 3.4vw, 2.125rem);
-    line-height: 1.3;
-    letter-spacing: -0.005em;
-    max-width: 24ch;
-    text-wrap: balance;
-  }
-  .statement-band .attrib {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(246,242,243,0.45);
-    margin: 1.5rem 0 0;
-  }
-
-  /* ===================== ISSUE COLOUR PREVIEW ===================== */
-  .issues li { position: relative; }
-  .issue-btn {
-    all: unset;
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 9rem) 1fr auto;
-    align-items: baseline;
-    gap: 0 1.25rem;
-    width: 100%;
-    padding: 1rem 0;
-    cursor: pointer;
-    box-sizing: border-box;
-  }
-  .issue-btn:hover .nm { color: var(--ink); }
-  .issue-btn:focus-visible { outline: 2px solid var(--issue); outline-offset: 2px; }
-  .issues li[aria-current="true"] .vol { font-weight: 600; }
-  .issues li[aria-current="true"]::after {
-    content: "";
-    position: absolute; left: -0.875rem; top: 50%; transform: translateY(-50%);
-    width: 3px; height: 1.5rem; border-radius: 2px; background: var(--c);
-  }
-  .preview-hint {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
-    color: var(--ink-3);
-    margin: 0.875rem 0 0;
-    display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
-  }
-  .preview-hint button {
-    font: inherit; font-family: var(--mono); font-size: 0.6875rem;
-    background: none; border: 1px solid var(--rule); color: var(--ink-2);
-    padding: 0.1875rem 0.5rem; border-radius: 2px; cursor: pointer;
-  }
-  .preview-hint button:hover { border-color: var(--ink); color: var(--ink); }
-  @media (max-width: 52rem) {
-    .issue-btn { grid-template-columns: 2.5rem 1fr; row-gap: 0.25rem; }
-    .issue-btn .st2 { grid-column: 2; }
-  }
-
-  /* ============================ RESPONSIVE ============================ */
-
-  @media (max-width: 62rem) {
-    :root { --rail-w: 12rem; }
-  }
-
-  @media (max-width: 52rem) {
-    .shell { grid-template-columns: 1fr; gap: 0; }
-    .rail {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      max-height: none;
-      overflow: visible;
-      border-right: none;
-      border-bottom: 1px solid var(--rule);
-      margin-right: 0;
-      padding: 0.75rem 0;
-      background: var(--paper);
-      background: color-mix(in srgb, var(--paper) 92%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-    .rail-mark { margin: 0; font-size: 1.125rem; flex: none; }
-    .rail-tag, .rail-foot, .rail-auth { display: none; }
-    .rail-list {
-      display: flex;
-      gap: 0;
-      overflow-x: auto;
-      padding: 0;
-      scrollbar-width: none;
-      flex: 1;
-    }
-    .rail-list::-webkit-scrollbar { display: none; }
-    .rail-link {
-      border-left: none;
-      border-bottom: 2px solid transparent;
-      padding: 0.25rem 0.75rem;
-      margin-left: 0;
-      white-space: nowrap;
-      font-size: 0.75rem;
-    }
-    .rail-link .n { display: none; }
-    .rail-link[aria-current="true"] { border-left-color: transparent; border-bottom-color: var(--issue); }
-    main { padding-top: 2rem; }
-    .issues li { grid-template-columns: 2.5rem 1fr; row-gap: 0.25rem; }
-    .issues .st2 { grid-column: 2; }
-    .board li { grid-template-columns: 1fr; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  }
-</style>
-
-<!-- ============================ COVER ============================ -->
-<script>
-/* A recovery or confirmation link can land here rather than on the portal —
-   an email sent before the redirect was set, or a Site URL that points at the
-   root. This page has no way to change a password, so it looked like the link
-   had simply logged the visitor in and done nothing.
-
-   Hand the fragment to the portal untouched; whatever token it carries is
-   still unread, so nothing is spent by moving it. */
-(function () {
-  var h = location.hash || "";
-  var q = location.search || "";
-  var isAuthLink = /(^|[#&])(access_token|error_description|error_code)=/.test(h)
-                || /[?&](token_hash|mode)=/.test(q);
-  if (isAuthLink && !/portal\.html$/.test(location.pathname)) {
-    location.replace("./portal.html" + q + h);
-  }
-})();
-</script>
-
-<div class="topbar">
-  <div class="topbar-in">
-    <span class="topbar-tag">Open access · Transparent review · No fees</span>
-    <nav class="topbar-links" aria-label="Account" id="acct-top">
-      <a href="./portal.html#signin">Sign in</a>
-      <a class="tb-cta" href="./portal.html#register">Create account</a>
-    </nav>
-  </div>
+<link rel="stylesheet" href="prism.css"><link rel="stylesheet" href="journal-source.css"><script defer src="journal-source.js"></script><link rel="stylesheet" href="continuity.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="navigation.css"><link rel="alternate" type="application/rss+xml" title="PRISM" href="feed.xml"></head>
+<body class="pr-site front">
+<a class="skip" href="#main">Skip to content</a>
+<header class="pr-head"><div class="pr-top frame">
+ <div class="pr-left"><button type="button" data-menu class="pr-menu" aria-haspopup="dialog" aria-label="Open menu"><svg class="pi menuicon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h20M2 12h20M2 18.5h20"/></svg></button>
+ <a aria-label="Search" class="pr-search" href="archive.html?find=1"><svg class="pi" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg><span>Search</span></a></div>
+ <a class="pr-logo" href="index.html" aria-label="PRISM home">PRISM</a>
+ <div class="pr-right"><span id="acct-top"><a class="pr-login" href="portal.html#signin">Sign in</a></span><a class="pr-submit" href="portal.html">Submit<span> research</span><svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
 </div>
-
-<header class="cover">
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <div class="cover-scrim"></div>
-
-  <div class="cover-inner">
-    <div class="cover-rule">
-      <span>Open access</span>
-      <span class="sep">/</span>
-      <span>Transparent review</span>
-      <span class="sep">/</span>
-      <span>No fees</span>
-    </div>
-
-    <div class="cover-body">
-      <h1 class="wordmark">PRISM</h1>
-      <p class="cover-sub">A multidisciplinary journal of secondary-school research — reviewed and decided by students, published with the record.</p>
-    </div>
-
-    <div class="cover-foot">
-      <div class="issue-line">
-        <span class="issue-swatch"></span>
-        <span>Vol.&nbsp;1 &nbsp;No.&nbsp;1 &nbsp;·&nbsp; 656&nbsp;nm &nbsp;·&nbsp; <span class="tbd">Spring 2027</span></span>
-      </div>
-      <div class="btn-row">
-        <a class="btn btn-solid" href="./portal.html">Submit a manuscript</a>
-        <a class="btn btn-ghost" href="#review">How review works</a>
-      </div>
-    </div>
-  </div>
+<div class="pr-rule"><div class="frame pr-sub">
+<a class="pr-vol" href="journal.html#issues">Vol. 1 <i></i> No. 1</a><nav class="pr-nav" aria-label="Primary"><a class="" href="archive.html?type=article">Research</a><details class="pr-drop"><summary>Subjects <svg class="pi down" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div><a class="" href="archive.html?field=physics">Physics &amp; Astronomy</a><a class="" href="archive.html?field=chemistry">Chemistry &amp; Materials</a><a class="" href="archive.html?field=biology">Biology &amp; Health</a><a class="" href="archive.html?field=earth">Earth &amp; Environment</a><a class="" href="archive.html?field=computation">Computation &amp; Mathematics</a><a class="" href="archive.html?field=social">Quantitative Social Science</a></div></details><a class="" href="archive.html?type=working">Working papers</a><a class="" href="journal.html#review">Peer review</a><a class="" href="journal.html#authors">For authors</a><details class="pr-drop"><summary>About <svg class="pi down" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div><a class="" href="journal.html#about">About the journal</a><a class="" href="journal.html#scope">Aims &amp; scope</a><a class="" href="journal.html#criteria">What we publish</a><a class="" href="journal.html#types">Article types</a><a class="" href="journal.html#policies">Ethics and policies</a><a class="" href="journal.html#editors">Editorial board</a><a class="" href="journal.html#issues">Issues</a><a class="" href="journal.html#submit">Submit</a></div></details></nav><a class="pr-access" href="journal.html#about"><svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10V7a5 5 0 0 1 9.9-1M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1M12 14.5v2"/></svg>Open access</a></div></div>
 </header>
-
-<!-- ============================ SHELL ============================ -->
-<div class="shell">
-
-  <nav class="rail" aria-label="Contents">
+<dialog class="pr-drawer" id="pr-drawer" aria-label="Main menu"><div class="drawer-title"><a class="pr-logo" href="index.html" aria-label="PRISM home">PRISM</a><button type="button" aria-label="Close menu" data-close><svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><nav aria-label="All pages"><a class="" href="index.html#latest">Latest research</a><a class="" href="archive.html">Research archive</a><a class="" href="archive.html?type=working">Working papers</a><a class="" href="archive.html?saved=1">Reading list</a><a class="" href="archive.html?type=review">Signed reviews</a><a class="" href="journal.html#review">Peer review</a><a class="" href="journal.html#authors">For authors</a><a class="" href="portal.html">Editorial portal</a><span id="drawer-account"><a class="" href="portal.html#signin">Sign in</a><a class="" href="portal.html#register">Create account</a></span></nav><h2>Subjects</h2><div><a class="" href="archive.html?field=physics">Physics &amp; Astronomy</a><a class="" href="archive.html?field=chemistry">Chemistry &amp; Materials</a><a class="" href="archive.html?field=biology">Biology &amp; Health</a><a class="" href="archive.html?field=earth">Earth &amp; Environment</a><a class="" href="archive.html?field=computation">Computation &amp; Mathematics</a><a class="" href="archive.html?field=social">Quantitative Social Science</a></div><h2>Journal</h2><div><a class="" href="journal.html#about">About the journal</a><a class="" href="journal.html#scope">Aims &amp; scope</a><a class="" href="journal.html#criteria">What we publish</a><a class="" href="journal.html#types">Article types</a><a class="" href="journal.html#policies">Ethics and policies</a><a class="" href="journal.html#editors">Editorial board</a><a class="" href="journal.html#issues">Issues</a><a class="" href="journal.html#submit">Submit</a></div></dialog><main id="main"><div class="frame"><section class="gh-topic-grid" aria-label="Featured research">
+<article class="gh-card large"><div class="gh-card-link">
+<a class="pr-cover" href="articles/PRISM-1-002.html" tabindex="-1" aria-hidden="true"><figure class="gh-card-image"><img width="1536" height="1024" fetchpriority="high" src="art/etosha.webp" alt="A black rhino against a vermilion sun and a map of patrol routes."></figure></a>
+<div class="gh-card-wrapper">
+<div class="lead-line"><a class="pr-topic" href="archive.html?field=computation">Computation &amp; Mathematics</a><time datetime="2026-09-06">6 Sep 2026</time></div>
+<h1 class="gh-card-title"><a href="articles/PRISM-1-002.html">Can randomness protect the black rhino?</a></h1>
+<p class="gh-card-excerpt">A model of Namibia’s Etosha National Park shows when unpredictable patrols can give rangers an edge over poachers.</p>
+<p class="lead-authors">By Aiden Song, Henry Wang, Alvin Hsiang &amp; Yinte Chen</p>
+<div class="lead-bottom"><a class="read-link" href="articles/PRISM-1-002.html">Read the article <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><button type="button" class="save" data-save="PRISM-1-002" aria-label="Save to reading list" aria-pressed="false" title="Save to reading list"><svg class="pi saveicon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3H18.5V21L12 16.2 5.5 21Z"/></svg></button></div></div>
+</div></article></section>
+<section id="more-research"><div class="pr-bar"><h2>More research</h2><a href="archive.html?type=article">View all research <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></div>
+<div class="gh-feed"><article class="gh-card"><div class="gh-card-link"><figure class="gh-card-image"><img width="1536" height="1024" srcset="art/quantum-sm.webp 800w, art/quantum.webp 1536w" sizes="(max-width:600px) 95vw,(max-width:950px) 45vw,320px" src="art/quantum.webp" alt="A pale sphere surrounded by fine white waves on a blue field."></figure><div class="gh-card-wrapper">
+    <h3 class="gh-card-title"><a class="gh-card-title-link" href="articles/PRISM-1-004.html">What missing energy levels reveal about quantum chaos</a></h3>
+    <p class="gh-card-tag">Physics &amp; Astronomy</p>
+    <div class="gh-card-meta"><span class="gh-card-author">Henry Wang, Albert Fei, Leo Lee, Finley Dou &amp; Jake Kim</span> <time datetime="2026-09-30">30 Sep 2026</time></div>
+    </div></div></article><article class="gh-card"><div class="gh-card-link"><figure class="gh-card-image"><img width="1536" height="1024" srcset="art/electric-sm.webp 800w, art/electric.webp 1536w" sizes="(max-width:600px) 95vw,(max-width:950px) 45vw,320px" src="art/electric.webp" alt="An electric car crossing a power line’s shadow on a yellow field."></figure><div class="gh-card-wrapper">
+    <h3 class="gh-card-title"><a class="gh-card-title-link" href="articles/PRISM-1-003.html">When does an electric car repay its carbon cost?</a></h3>
+    <p class="gh-card-tag">Earth &amp; Environment</p>
+    <div class="gh-card-meta"><span class="gh-card-author">Albert Fei</span> <time datetime="2026-09-21">21 Sep 2026</time></div>
+    </div></div></article><article class="gh-card" id="chemistry"><div class="gh-card-link"><figure class="gh-card-image"><img width="1536" height="1024" srcset="art/biochar-sm.webp 800w, art/biochar.webp 1536w" sizes="(max-width:600px) 95vw,(max-width:950px) 45vw,320px" src="art/biochar.webp" alt="A fragment of black biochar among suspended orange particles."></figure><div class="gh-card-wrapper">
+    <h3 class="gh-card-title"><a class="gh-card-title-link" href="articles/PRISM-1-001.html">Can biochar filter microplastics out of irrigation water?</a></h3>
+    <p class="gh-card-tag">Chemistry &amp; Materials</p>
+    <div class="gh-card-meta"><span class="gh-card-author">Jake Kim</span> <time datetime="2026-08-28">28 Aug 2026</time></div>
+    </div></div></article><article class="gh-card"><div class="gh-card-link"><figure class="gh-card-image"><img width="1536" height="1024" srcset="art/finpanel-sm.webp 800w, art/finpanel.webp 1536w" sizes="(max-width:600px) 95vw,(max-width:950px) 45vw,320px" src="art/finpanel.webp" alt="Office towers and a financial chart against a pink sky."></figure><div class="gh-card-wrapper">
+    <h3 class="gh-card-title"><a class="gh-card-title-link" href="articles/PRISM-1-005.html">What did investors know, and when did they know it?</a></h3>
+    <p class="gh-card-tag">Computation &amp; Mathematics</p>
+    <div class="gh-card-meta"><span class="gh-card-author">Finley Dou</span> <time datetime="2026-10-11">11 Oct 2026</time></div>
+    </div></div></article></div></section>
+<section id="working-papers"><div class="pr-bar"><h2>Working papers</h2><a href="archive.html?type=working">View working papers <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></div><article class="pr-work"><div><a class="pr-topic" href="archive.html?field=social">Quantitative Social Science</a><time datetime="2026-10-28">28 Oct 2026</time></div>
+    <div><h3><a href="working-papers/PRISM-WP-004.html">Testing EconForge against known economic solutions</a></h3><span class="work-by">Finley Dou</span></div><div class="wp-state">Major revision requested<a class="review-link" href="working-papers/PRISM-WP-004-review.html">Signed review <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></div><button type="button" class="save" data-save="PRISM-WP-004" aria-label="Save to reading list" aria-pressed="false" title="Save to reading list"><svg class="pi saveicon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3H18.5V21L12 16.2 5.5 21Z"/></svg></button></article><article class="pr-work"><div><a class="pr-topic" href="archive.html?field=biology">Biology &amp; Health</a><time datetime="2026-10-13">13 Oct 2026</time></div>
+    <div><h3><a href="working-papers/PRISM-WP-003.html">Four RNA markers fall short as a test for colon cancer recurrence</a></h3><span class="work-by">Leo Lee</span></div><div class="wp-state">Minor revisions made · Decision pending<a class="review-link" href="working-papers/PRISM-WP-003-review.html">Signed review <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></div><button type="button" class="save" data-save="PRISM-WP-003" aria-label="Save to reading list" aria-pressed="false" title="Save to reading list"><svg class="pi saveicon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3H18.5V21L12 16.2 5.5 21Z"/></svg></button></article><article class="pr-work"><div><a class="pr-topic" href="archive.html?field=earth">Earth &amp; Environment</a><time datetime="2026-09-21">21 Sep 2026</time></div>
+    <div><h3><a href="working-papers/PRISM-WP-001.html">How much calibration does a concert hall model need?</a></h3><span class="work-by">Henry Wang</span></div><div class="wp-state">Unreviewed draft</div><button type="button" class="save" data-save="PRISM-WP-001" aria-label="Save to reading list" aria-pressed="false" title="Save to reading list"><svg class="pi saveicon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3H18.5V21L12 16.2 5.5 21Z"/></svg></button></article></section>
+<div class="pr-invite"><div class="pr-imprint"><img src="assets/logo.svg" alt="" width="120" height="70"><h2>Inside PRISM</h2></div>
+<p>Students write, review and edit PRISM. Read the referee reports alongside the research, or send the editors a study of your own.</p>
+<div><a href="archive.html?type=review">Browse signed reviews <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a href="#authors">Guidelines for authors <svg class="pi " viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></div></div></div><div class="journal-source journal-text"><div class="shell"><nav class="rail" aria-label="Contents">
     <a class="rail-mark" href="#top"><svg class="rail-glyph" viewBox="0 0 877 512" aria-hidden="true" focusable="false"><defs><linearGradient id="rmb" x1="73.36" y1="332.18" x2="295.32" y2="251.39" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="currentColor" stop-opacity="0.2"/><stop offset="1" stop-color="currentColor" stop-opacity="1"/></linearGradient></defs><line x1="73.36" y1="332.18" x2="295.32" y2="251.39" stroke="url(#rmb)" stroke-width="52.24" stroke-linecap="round"/><line x1="537.93" y1="268.00" x2="714.57" y2="457.30" stroke="#6E3AD6" stroke-width="56.78" stroke-linecap="round"/><line x1="541.81" y1="263.24" x2="762.71" y2="398.30" stroke="#2E5FE0" stroke-width="56.78" stroke-linecap="round"/><line x1="543.54" y1="259.79" x2="784.11" y2="355.51" stroke="#0E93B8" stroke-width="56.78" stroke-linecap="round"/><line x1="544.57" y1="256.49" x2="796.88" y2="314.59" stroke="#2E9B4F" stroke-width="56.78" stroke-linecap="round"/><line x1="545.08" y1="253.13" x2="803.24" y2="272.95" stroke="#D89A16" stroke-width="56.78" stroke-linecap="round"/><line x1="545.12" y1="250.15" x2="803.64" y2="235.95" stroke="#D2542E" stroke-width="56.78" stroke-linecap="round"/><path d="M 408.88 54.70 L 636.00 448.08 L 181.76 448.08 Z" fill="currentColor"/><line x1="295.32" y1="251.39" x2="522.44" y2="251.39" stroke="var(--paper, var(--bg, #FBFAF9))" stroke-width="24.98" stroke-linecap="round"/></svg><span>PRISM</span></a>
     <div class="rail-tag">Contents</div>
-    <ul class="rail-list">
+    <ul class="rail-list" id="guide-nav"><li><a class="rail-link" href="#latest"><span class="n">↳</span>Latest research</a></li>
       <li><a class="rail-link" href="#about"><span class="n">01</span>About</a></li>
       <li><a class="rail-link" href="#scope"><span class="n">02</span>Aims &amp; scope</a></li>
       <li><a class="rail-link" href="#criteria"><span class="n">03</span>What we publish</a></li>
@@ -1088,23 +109,19 @@
       <li><a class="rail-link" href="#submit"><span class="n">10</span>Submit</a></li>
     </ul>
     <div class="rail-auth" id="acct-rail">
-      <a class="primary" href="./portal.html#register">Create account</a>
-      <a href="./portal.html#signin">Sign in</a>
+      <a class="primary" href="portal.html#register">Create account</a>
+      <a href="portal.html#signin">Sign in</a>
     </div>
     <div class="rail-foot">
-      ISSN <span class="tbd">0000-0000</span><br>
+      ISSN <span class="tbd" title="Placeholder in the original issue">pending</span><br>
       Continuous publication<br>
       CC&nbsp;BY&nbsp;4.0
     </div>
   </nav>
-
-  <main id="top">
-
-    <!-- Regenerated by tools/build-articles.mjs — do not hand-edit between the markers. -->
-    <section class="latest" id="latest" aria-labelledby="latest-h">
+      <div class="journal-body" id="top"><section class="latest" id="latest" aria-labelledby="latest-h">
       <div class="latest-head">
         <h2 id="latest-h">Latest research</h2>
-        <span class="count"><!--ARTICLES:COUNT-->5 articles &middot; 2 working papers<!--/ARTICLES:COUNT--></span>
+        <span class="count"><!--ARTICLES:COUNT-->5 articles &middot; 3 working papers<!--/ARTICLES:COUNT--></span>
       </div>
       <!--ARTICLES:START-->
       <ol class="papers">
@@ -1121,7 +138,7 @@ With 30 cameras and 5 drones the framework reaches a Park Protection Score of 0.
           <p class="paper-links">
             <a href="articles/PRISM-1-002.html">Read</a>
             <a href="articles/PRISM-1-002.pdf" download>PDF</a>
-            <span class="rr">PRISM-1-002 · 6 September 2026 · CC BY 4.0</span>
+            <a href="https://doi.org/10.5281/zenodo.21847180">Research data</a><span class="rr">PRISM-1-002 · 6 September 2026 · CC BY 4.0</span>
           </p>
         </li>
         <li>
@@ -1141,7 +158,7 @@ A corrected inversion identifies the loss mode from the data alone in 160 of 160
           </p>
         </li>
         <li>
-          <p class="paper-kicker" style="color:#6d7478">Working paper &middot; peer reviewed
+          <p class="paper-kicker" >Working paper &middot; peer reviewed
             <span class="sec">&middot; Quantitative Social Science</span></p>
           <h3 class="paper-title"><a href="working-papers/PRISM-WP-004.html">EconForge as a Reproducible Python Toolkit for Steady State Computation in RBC and New Keynesian Models</a></h3>
           <p class="paper-authors">Finley Dou &middot; Shanghai High School International Division</p>
@@ -1156,7 +173,7 @@ Peer reviewed by Henry Wang, whose signed report is published with it: major rev
           </p>
         </li>
         <li>
-          <p class="paper-kicker" style="color:#6d7478">Working paper &middot; peer reviewed
+          <p class="paper-kicker" >Working paper &middot; peer reviewed
             <span class="sec">&middot; Biology &amp; Health</span></p>
           <h3 class="paper-title"><a href="working-papers/PRISM-WP-003.html">Four micropeptide-source RNAs fail as a colon cancer recurrence panel, and the marker that survives clears a selection-aware null only narrowly</a></h3>
           <p class="paper-authors">Leo Lee &middot; Shanghai High School International Division</p>
@@ -1169,7 +186,7 @@ Peer reviewed by Henry Wang, whose signed report is published with it: minor rev
             <a href="working-papers/PRISM-WP-003.html">Read working paper</a>
             <a href="working-papers/PRISM-WP-003-review.html">Review record</a>
             <a href="working-papers/PRISM-WP-003.pdf" download>PDF</a>
-            <span class="rr">PRISM-WP-003 &middot; 13 October 2026 &middot; CC BY 4.0</span>
+            <a href="data/coad-micropeptide-package.zip">Data &amp; code</a><span class="rr">PRISM-WP-003 &middot; 13 October 2026 &middot; CC BY 4.0</span>
           </p>
         </li>
         <li>
@@ -1185,7 +202,7 @@ The unsettled question concerns specific surface area: two verifiable measuremen
           <p class="paper-links">
             <a href="articles/PRISM-1-001.html">Read</a>
             <a href="articles/PRISM-1-001.pdf" download>PDF</a>
-            <span class="rr">PRISM-1-001 · 28 August 2026 · CC BY 4.0</span>
+            <a href="articles/PRISM-1-001-review.html">Review record</a><a href="https://doi.org/10.5281/zenodo.22130291">Research data</a><span class="rr">PRISM-1-001 · 28 August 2026 · CC BY 4.0</span>
           </p>
         </li>
         <li>
@@ -1200,7 +217,7 @@ FinPanel treats each panel cell as an evidence-bearing decision: reported, conse
 The evidence supports an inspectable implementation of conservative contracts within the audited population. It does not establish historical API delivery, market-wide accounting correctness, representative sampling, or improved investment performance.</p>
           <p class="paper-links">
             <a href="articles/PRISM-1-005.html">Read</a>
-            <a href="articles/PRISM-1-005.pdf" download>PDF</a>
+            <a href="articles/PRISM-1-005.pdf" download>Draft PDF</a>
             <a href="data/finpanel-deposit.zip">Data &amp; code</a>
             <span class="rr">PRISM-1-005 &middot; 11 October 2026 &middot; CC BY 4.0</span>
           </p>
@@ -1221,7 +238,7 @@ The verdict is not robust: across plausible vehicle assumptions the count of pro
           </p>
         </li>
         <li>
-          <p class="paper-kicker" style="color:#6d7478">Working paper &middot; not peer reviewed
+          <p class="paper-kicker" >Working paper &middot; not peer reviewed
             <span class="sec">&middot; Earth &amp; Environment</span></p>
           <h3 class="paper-title"><a href="working-papers/PRISM-WP-001.html">Validating a stage-acoustics engine by calibration burden</a></h3>
           <p class="paper-authors">Henry Wang &middot; Shanghai High School International Division</p>
@@ -1235,14 +252,12 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
             <span class="rr">PRISM-WP-001 &middot; 21 September 2026 &middot; CC BY 4.0</span>
           </p>
         </li>
-      </ol>
+      </ol><a class="archive-jump" href="archive.html">Search the archive →</a>
       <!--ARTICLES:END-->
-    </section>
-
-    <!-- 01 ABOUT -->
+    </section><!-- 01 ABOUT -->
     <section id="about">
       <p class="eyebrow">01 — About the journal</p>
-      <h2>A journal that publishes the evidence behind its own decisions.</h2>
+      <h2 id="g-about">A journal that publishes the evidence behind its own decisions.</h2>
       <div class="prose">
         <p>PRISM is an open-access journal for research carried out by secondary-school students, across every scientific discipline. It is edited and reviewed entirely by students. Everything it publishes is free to read, and nothing costs anything to submit.</p>
         <p>Student journals usually ask to be trusted on the strength of who is behind them. PRISM asks to be trusted on the strength of what it shows you. Every accepted paper is published together with its <strong>reviewer reports, the authors' response, and a decision letter signed by the editor who approved it</strong>. If a referee objected and the objection was answered, you can read both. If a limitation survived into the final version, it is stated in the paper and named in the decision letter.</p>
@@ -1257,7 +272,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 02 SCOPE -->
     <section id="scope">
       <p class="eyebrow">02 — Aims &amp; scope</p>
-      <h2>Deliberately broad in subject. Deliberately narrow in standard.</h2>
+      <h2 id="g-scope">Deliberately broad in subject. Deliberately narrow in standard.</h2>
       <p class="lede">PRISM considers original research, replications, and critical reviews in any of six sections. Work that sits between two sections is welcome and will be reviewed by both.</p>
 
       <div class="scope-key" role="presentation"></div>
@@ -1300,7 +315,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 03 CRITERIA -->
     <section id="criteria">
       <p class="eyebrow">03 — Criteria for publication</p>
-      <h2>Four questions every referee is asked.</h2>
+      <h2 id="g-criteria">Four questions every referee is asked.</h2>
       <p class="lede">We do not judge manuscripts on how impressive the topic sounds, how expensive the equipment was, or where the author goes to school. Referees answer these four questions and nothing else.</p>
 
       <ol class="criteria">
@@ -1338,7 +353,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 04 ARTICLE TYPES -->
     <section id="types">
       <p class="eyebrow">04 — Article types</p>
-      <h2>Six formats, each reviewed against its own standard.</h2>
+      <h2 id="g-types">Six formats, each reviewed against its own standard.</h2>
       <p class="lede">Choose the type that matches the work. Submitting a small result as a Short Report is not a lesser act than submitting a Research Article — it is the correct one.</p>
 
       <div class="table-wrap">
@@ -1397,7 +412,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 05 PEER REVIEW -->
     <section id="review">
       <p class="eyebrow">05 — Peer review</p>
-      <h2>Students do the reviewing. A student editor signs the decision.</h2>
+      <h2 id="g-review">Students do the reviewing. A student editor signs the decision.</h2>
       <p class="lede">Every manuscript is read by at least two trained student reviewers. A named student editor writes and signs the decision letter, and it is published with the article. PRISM is run entirely by students; recruiting faculty reviewers is a stated goal and is not yet in place, so no decision here is presented as faculty-approved.</p>
 
       <figure>
@@ -1527,12 +542,12 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
       <div class="prose" style="margin-top: 2rem;">
         <p><strong>Reports on rejected manuscripts are never published.</strong> The record exists to let readers judge accepted work, not to expose authors whose work was declined. Reviewers may sign their reports or stay anonymous; either way the report is published, and signed reviewers are credited by name in the article.</p>
       </div>
-    </section>
+    <div class="review-files"><h3>Signed review records</h3><a href="articles/PRISM-1-001-review.html"><span>PRISM-1-001</span>Biochar and microplastics</a><a href="working-papers/PRISM-WP-003-review.html"><span>PRISM-WP-003</span>Colon cancer and micropeptides</a><a href="working-papers/PRISM-WP-004-review.html"><span>PRISM-WP-004</span>EconForge</a></div></section>
 
     <!-- 06 FOR AUTHORS -->
     <section id="authors">
       <p class="eyebrow">06 — For authors</p>
-      <h2>What a submission must contain.</h2>
+      <h2 id="g-authors">What a submission must contain.</h2>
       <p class="lede">Formatting is not a barrier at PRISM — style and layout are handled after acceptance. These requirements are about substance, and a manuscript missing any of them is returned at screening.</p>
 
       <dl class="defs">
@@ -1574,7 +589,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 07 POLICIES -->
     <section id="policies">
       <p class="eyebrow">07 — Ethics &amp; research integrity</p>
-      <h2>Rules that exist because student research has its own risks.</h2>
+      <h2 id="g-policies">Rules that exist because student research has its own risks.</h2>
 
       <dl class="defs">
         <div>
@@ -1619,7 +634,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 08 EDITORIAL -->
     <section id="editors">
       <p class="eyebrow">08 — Editorial board</p>
-      <h2>Who does what, and who is accountable.</h2>
+      <h2 id="g-editors">Who does what, and who is accountable.</h2>
       <p class="lede">PRISM is run entirely by students. Its accountability is not seniority but disclosure: every report, every decision letter and every signature is published with the article, so any reader can judge whether a paper was properly reviewed.</p>
 
       <ul class="board">
@@ -1676,7 +691,7 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 09 ISSUES -->
     <section id="issues">
       <p class="eyebrow">09 — Issues</p>
-      <h2>One issue, one wavelength.</h2>
+      <h2 id="g-issues">One issue, one wavelength.</h2>
       <p class="lede">Each issue takes a single colour and keeps it across the cover, the site, and the typeset articles. The colours advance along the visible spectrum, beginning at the red end — so an issue's number and its colour are the same fact stated twice.</p>
 
       <ul class="issues">
@@ -1730,13 +745,13 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
     <!-- 10 SUBMIT -->
     <section id="submit">
       <p class="eyebrow">10 — Submit</p>
-      <h2>Volume 1, Number 1 is open.</h2>
+      <h2 id="g-submit">Volume 1, Number 1 is open.</h2>
 
       <div class="panel">
         <h3>Send a manuscript</h3>
         <p>Create an account in the editorial portal, upload one PDF in any format, and follow your manuscript through screening, review and decision. You will get a screening decision within ten working days.</p>
         <div class="btn-row">
-          <a class="btn btn-solid" href="./portal.html">Open the submission portal</a>
+          <a class="btn btn-solid" href="portal.html">Open the submission portal</a>
           <a class="btn btn-ghost" href="#authors">Read the requirements</a>
         </div>
 
@@ -1755,429 +770,12 @@ Not peer reviewed. Six references are marked as cited for a single standard resu
         <p><strong>Reviewing for PRISM.</strong> Any student can apply to join the Reviewer Corps, including students who have not published. Training takes about two hours and covers how to read a methods section, how to write a report that is useful rather than harsh, and what the four criteria mean in practice. Write to <a href="mailto:reviewers@prismjournal.org">reviewers@prismjournal.org</a>.</p>
         <p><strong>For teachers and researchers.</strong> PRISM is looking for faculty referees. Serving means reviewing roughly three to five manuscripts a year alongside the student referees. Faculty reports would be published in the record like any other. Write to <a href="mailto:board@prismjournal.org">board@prismjournal.org</a>.</p>
       </div>
-    </section>
-
-  </main>
-</div>
-
-<!-- ============================ FOOTER ============================ -->
-<footer>
-  <div class="foot-inner">
-    <div class="foot-col">
-      <p class="foot-mark">PRISM</p>
-      <p>A multidisciplinary journal of secondary-school research. Published by the PRISM Editorial Team.</p>
-    </div>
-    <div class="foot-col">
-      <h4>Journal</h4>
-      <ul>
-        <li><a href="#latest">Latest research</a></li>
-        <li><a href="#about">About PRISM</a></li>
-        <li><a href="#scope">Aims &amp; scope</a></li>
-        <li><a href="#editors">Editorial board</a></li>
-        <li><a href="#issues">Issues</a></li>
-      </ul>
-    </div>
-    <div class="foot-col">
-      <h4>Authors &amp; reviewers</h4>
-      <ul>
-        <li><a href="#authors">Submission requirements</a></li>
-        <li><a href="#types">Article types</a></li>
-        <li><a href="#review">Peer review process</a></li>
-        <li><a href="#policies">Ethics &amp; integrity</a></li>
-      </ul>
-    </div>
-    <div class="foot-col">
-      <h4>Contact</h4>
-      <ul>
-        <li><a href="./portal.html">Editorial portal</a></li>
-        <li><a href="mailto:submissions@prismjournal.org">submissions@prismjournal.org</a></li>
-        <li><a href="mailto:reviewers@prismjournal.org">reviewers@prismjournal.org</a></li>
-        <li><a href="mailto:board@prismjournal.org">board@prismjournal.org</a></li>
-        <li><a href="mailto:editor@prismjournal.org">editor@prismjournal.org</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="foot-legal">
-    <span>ISSN <span class="tbd">0000-0000</span></span>
-    <span>All content CC BY 4.0</span>
-    <span>Peer review records published with every article</span>
-    <span>No fees to authors</span>
-    <span>Indexing applications follow the first complete volume</span>
-  </div>
-</footer>
-<script>
-/* The issue colour is the one thing in this identity meant to move: three
-   tokens re-skin the publication while the wordmark, prism, type and grid stay
-   fixed. Describing that in prose convinces nobody, so the issue list applies
-   it live. Inline styles on :root outrank both the media query and the theme
-   attribute, which is why the correct light/dark triple has to be chosen here
-   and re-chosen whenever the viewer's theme changes. */
-(function () {
-  var list = document.querySelector(".issues");
-  if (!list) return;
-  var rows = Array.prototype.slice.call(list.querySelectorAll("li"));
-  var active = rows.findIndex(function (li) { return li.classList.contains("now"); });
-  if (active < 0) active = 0;
-  var current = active;
-
-  function darkNow() {
-    var t = document.documentElement.getAttribute("data-theme");
-    if (t === "dark") return true;
-    if (t === "light") return false;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  }
-
-  function apply(i) {
-    current = i;
-    var btn = rows[i].querySelector(".issue-btn");
-    var trio = (darkNow() ? btn.dataset.dark : btn.dataset.light).split("|");
-    var root = document.documentElement.style;
-    root.setProperty("--issue", trio[0]);
-    root.setProperty("--issue-ink", trio[1]);
-    root.setProperty("--issue-wash", trio[2]);
-    rows.forEach(function (li, n) { li.setAttribute("aria-current", n === i ? "true" : "false"); });
-  }
-
-  rows.forEach(function (li, i) {
-    li.querySelector(".issue-btn").addEventListener("click", function () { apply(i); });
-  });
-  var reset = document.getElementById("issue-reset");
-  if (reset) reset.addEventListener("click", function () { apply(active); });
-
-  // Keep the preview correct if the viewer flips theme while it is applied.
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-    if (current !== active) apply(current);
-  });
-  new MutationObserver(function () { if (current !== active) apply(current); })
-    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-})();
-</script>
-<script>
-/* The journal site is static, so it has no idea who is reading it. Rather than
-   pull the whole auth library onto a public page, this reads the session
-   Supabase already stored in localStorage and swaps the account links
-   synchronously — no flash of "Sign in" for someone who is signed in. The
-   library is fetched only if they actually click Sign out, because clearing
-   localStorage alone would leave the refresh token alive on the server. */
-(function () {
-  var URL_ = "https://pmlicwkwdeneosijrggu.supabase.co";
-  var KEY  = "sb-pmlicwkwdeneosijrggu-auth-token";
-
-  function readSession() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) return null;
-      if (raw.indexOf("base64-") === 0) raw = atob(raw.slice(7));
-      var s = JSON.parse(raw);
-      s = s && s.currentSession ? s.currentSession : s;
-      return s && s.access_token ? s : null;
-    } catch (e) { return null; }
-  }
-
-  var s = readSession();
-  if (!s) return;
-
-  var u = s.user || {};
-  var name = (u.user_metadata && u.user_metadata.full_name) || u.email || "your account";
-
-  var top = document.getElementById("acct-top");
-  if (top) top.innerHTML =
-    '<span class="who">' + escapeHtml(name) + '</span>' +
-    '<a class="tb-cta" href="./portal.html">Editorial portal</a>' +
-    '<button type="button" class="linklike" data-signout>Sign out</button>';
-
-  var rail = document.getElementById("acct-rail");
-  if (rail) rail.innerHTML =
-    '<a class="primary" href="./portal.html">Editorial portal</a>' +
-    '<button type="button" class="linklike" data-signout>Sign out</button>';
-
-  document.querySelectorAll("[data-signout]").forEach(function (b) {
-    b.addEventListener("click", async function () {
-      b.disabled = true; b.textContent = "Signing out…";
-      try {
-        var m = await import("https://esm.sh/@supabase/supabase-js@2");
-        await m.createClient(URL_, "sb_publishable_eJW3TwTx6h7LywJLk30jfw_PIKnJdw0")
-               .auth.signOut();
-      } catch (e) {
-        localStorage.removeItem(KEY);   // network down: at least clear this device
-      }
-      location.reload();
-    });
-  });
-
-  function escapeHtml(t) {
-    return String(t).replace(/[&<>"']/g, function (c) {
-      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
-    });
-  }
-})();
-</script>
-
-<script>
-(function () {
-  "use strict";
-
-  /* ---------- contents rail: mark the section being read ---------- */
-  var links = Array.prototype.slice.call(document.querySelectorAll(".rail-link"));
-  var sections = links
-    .map(function (a) { return document.querySelector(a.getAttribute("href")); })
-    .filter(Boolean);
-
-  if ("IntersectionObserver" in window && sections.length) {
-    var visible = new Map();
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { visible.set(e.target.id, e.intersectionRatio); });
-      var best = null, bestR = 0;
-      visible.forEach(function (r, id) { if (r > bestR) { bestR = r; best = id; } });
-      if (!best) return;
-      links.forEach(function (a) {
-        a.setAttribute("aria-current", a.getAttribute("href") === "#" + best ? "true" : "false");
-      });
-    }, { rootMargin: "-12% 0px -55% 0px", threshold: [0, 0.15, 0.35, 0.6, 1] });
-    sections.forEach(function (s) { obs.observe(s); });
-  }
-
-  /* =================================================================
-     COVER — a beam of white light dispersed by a prism.
-     Geometry is real: Snell's law at both faces, with the refractive
-     index given by Cauchy's equation n(λ) = A + B/λ².
-     ================================================================= */
-
-  var canvas = document.getElementById("scene");
-  if (!canvas || !canvas.getContext) return;
-  var ctx = canvas.getContext("2d");
-
-  var LO = 400, HI = 700, N_RAYS = 84;
-  var CAUCHY_A = 1.470, CAUCHY_B = 24000;   // n = 1.62 at 400 nm, 1.52 at 700 nm
-  var PRISM_ROT = 19 * Math.PI / 180;       // sets 49° incidence — below TIR for all λ
-  var SCENE_ROT = -43.8 * Math.PI / 180;    // lays the fan's mean axis horizontal across the cover
-  var W = 0, H = 0, narrow = false;
-
-  function nOf(lam) { return CAUCHY_A + CAUCHY_B / (lam * lam); }
-
-  /* CIE-ish visible spectrum approximation */
-  function rgbOf(lam) {
-    var r = 0, g = 0, b = 0;
-    if (lam < 440)      { r = -(lam - 440) / 60; b = 1; }
-    else if (lam < 490) { g = (lam - 440) / 50;  b = 1; }
-    else if (lam < 510) { g = 1; b = -(lam - 510) / 20; }
-    else if (lam < 580) { r = (lam - 510) / 70; g = 1; }
-    else if (lam < 645) { r = 1; g = -(lam - 645) / 65; }
-    else                { r = 1; }
-    var f = 1;
-    if (lam < 420)      f = 0.3 + 0.7 * (lam - 380) / 40;
-    else if (lam > 645) f = 0.3 + 0.7 * (700 - lam) / 55;
-    var gam = function (c) { return Math.round(255 * Math.pow(Math.max(0, Math.min(1, c * f)), 0.8)); };
-    return [gam(r), gam(g), gam(b)];
-  }
-
-  function norm(v) { var l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; }
-  function rot(p, o, a) {
-    var c = Math.cos(a), s = Math.sin(a), x = p[0] - o[0], y = p[1] - o[1];
-    return [o[0] + x * c - y * s, o[1] + x * s + y * c];
-  }
-
-  /* N must point into the medium the ray comes from. Returns null on TIR. */
-  function refract(I, N, eta) {
-    var cosi = -(I[0] * N[0] + I[1] * N[1]);
-    var k = 1 - eta * eta * (1 - cosi * cosi);
-    if (k < 0) return null;
-    var c = eta * cosi - Math.sqrt(k);
-    return norm([eta * I[0] + c * N[0], eta * I[1] + c * N[1]]);
-  }
-
-  function hitSegment(P, d, A, B) {
-    var ex = B[0] - A[0], ey = B[1] - A[1];
-    var den = d[0] * ey - d[1] * ex;
-    if (Math.abs(den) < 1e-9) return null;
-    var t = ((A[0] - P[0]) * ey - (A[1] - P[1]) * ex) / den;
-    var u = ((A[0] - P[0]) * d[1] - (A[1] - P[1]) * d[0]) / den;
-    if (t <= 1e-6 || u < -1e-4 || u > 1 + 1e-4) return null;
-    return [P[0] + d[0] * t, P[1] + d[1] * t];
-  }
-
-  var geom = null;
-
-  function build() {
-    var cx = narrow ? W * 0.26 : W * 0.34;
-    var cy = narrow ? H * 0.74 : H * 0.66;
-    var s  = narrow ? Math.min(W * 0.30, 100) : Math.min(H * 0.32, 150);
-    var h  = s * Math.sqrt(3) / 2;
-    var C  = [cx, cy];
-
-    var T  = rot([cx, cy - 2 * h / 3], C, PRISM_ROT);
-    var BL = rot([cx - s / 2, cy + h / 3], C, PRISM_ROT);
-    var BR = rot([cx + s / 2, cy + h / 3], C, PRISM_ROT);
-
-    var nL = norm([-(BL[1] - T[1]), BL[0] - T[0]]);
-    if (nL[0] > 0) nL = [-nL[0], -nL[1]];              // outward: left
-    var nR = norm([-(BR[1] - T[1]), BR[0] - T[0]]);
-    if (nR[0] < 0) nR = [-nR[0], -nR[1]];              // outward: right
-
-    var P0 = [T[0] + (BL[0] - T[0]) * 0.5, T[1] + (BL[1] - T[1]) * 0.5];
-    var I  = [1, 0];
-    var far = Math.hypot(W, H) * 1.4;
-    var rays = [];
-
-    for (var i = 0; i < N_RAYS; i++) {
-      var f = i / (N_RAYS - 1);
-      var lam = LO + (HI - LO) * f;
-      var n = nOf(lam);
-      var t1 = refract(I, nL, 1 / n);
-      if (!t1) continue;
-      var P1 = hitSegment(P0, t1, T, BR);
-      if (!P1) continue;
-      var t2 = refract(t1, [-nR[0], -nR[1]], n);
-      if (!t2) continue;
-      rays.push({ lam: lam, c: rgbOf(lam), P1: P1, end: [P1[0] + t2[0] * far, P1[1] + t2[1] * far] });
-    }
-
-    /* Refraction is rotation-equivariant, so turning every resulting point about the
-       prism centre is identical to having tilted the whole bench. Keeps the physics
-       exact while laying the fan out horizontally across the cover. */
-    var R = function (p) { return rot(p, C, SCENE_ROT); };
-    for (var k = 0; k < rays.length; k++) {
-      rays[k].P1 = R(rays[k].P1);
-      rays[k].end = R(rays[k].end);
-    }
-
-    /* The entry beam is bounded, not ruled to the frame edge: it fades up out of
-       darkness a little before the glass. Keeps it clear of the cover type. */
-    var beamLen = Math.min(W, H) * 0.42;
-
-    geom = {
-      T: R(T), BL: R(BL), BR: R(BR),
-      P0: R(P0),
-      entry: R([P0[0] - beamLen, P0[1]]),
-      rays: rays
-    };
-  }
-
-  function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-  function ease(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
-
-  function draw(p, drift) {
-    ctx.clearRect(0, 0, W, H);
-    if (!geom) return;
-
-    var g = geom;
-    var pIn  = ease(p / 0.32);
-    var pMid = ease((p - 0.24) / 0.30);
-    var pOut = (p - 0.46) / 0.54;
-
-    ctx.lineCap = "round";
-    ctx.globalCompositeOperation = "lighter";
-
-    /* incoming white beam — head travels toward the glass, tail fades into the dark */
-    if (pIn > 0) {
-      var head = lerp(g.entry, g.P0, pIn);
-      var beam = function (peak) {
-        var gr = ctx.createLinearGradient(g.entry[0], g.entry[1], g.P0[0], g.P0[1]);
-        gr.addColorStop(0, "rgba(255,253,250,0)");
-        gr.addColorStop(0.55, "rgba(255,253,250," + (peak * 0.5).toFixed(3) + ")");
-        gr.addColorStop(1, "rgba(255,253,250," + peak.toFixed(3) + ")");
-        return gr;
-      };
-      ctx.strokeStyle = beam(0.14);
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(g.entry[0], g.entry[1]); ctx.lineTo(head[0], head[1]); ctx.stroke();
-      ctx.strokeStyle = beam(0.92);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(g.entry[0], g.entry[1]); ctx.lineTo(head[0], head[1]); ctx.stroke();
-    }
-
-    /* inside the glass — the separation begins here */
-    if (pMid > 0) {
-      ctx.lineWidth = 1.4;
-      for (var i = 0; i < g.rays.length; i++) {
-        var r = g.rays[i], e = lerp(g.P0, r.P1, pMid);
-        ctx.strokeStyle = "rgba(" + r.c[0] + "," + r.c[1] + "," + r.c[2] + ",0.10)";
-        ctx.beginPath(); ctx.moveTo(g.P0[0], g.P0[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
-      }
-    }
-
-    /* the dispersion fan */
-    if (pOut > 0) {
-      for (var j = 0; j < g.rays.length; j++) {
-        var ray = g.rays[j];
-        var f = j / (g.rays.length - 1);
-        var lp = ease((pOut - f * 0.28) / 0.72);
-        if (lp <= 0) continue;
-        var tip = lerp(ray.P1, ray.end, lp);
-        var sh = 1 + 0.07 * Math.sin(drift * 0.0009 + f * 5.2);
-        var c = ray.c;
-
-        ctx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (0.05 * sh).toFixed(3) + ")";
-        ctx.lineWidth = 9;
-        ctx.beginPath(); ctx.moveTo(ray.P1[0], ray.P1[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
-
-        ctx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (0.30 * sh).toFixed(3) + ")";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(ray.P1[0], ray.P1[1]); ctx.lineTo(tip[0], tip[1]); ctx.stroke();
-      }
-    }
-
-    /* the prism itself, drawn last so its edges stay crisp */
-    ctx.globalCompositeOperation = "source-over";
-    ctx.beginPath();
-    ctx.moveTo(g.T[0], g.T[1]); ctx.lineTo(g.BR[0], g.BR[1]); ctx.lineTo(g.BL[0], g.BL[1]); ctx.closePath();
-    ctx.fillStyle = "rgba(255,255,255,0.028)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,250,245," + (0.16 + 0.30 * ease(p / 0.4)).toFixed(3) + ")";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
-  function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var rect = canvas.getBoundingClientRect();
-    W = Math.max(1, Math.round(rect.width));
-    H = Math.max(1, Math.round(rect.height));
-    narrow = W < 720;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    build();
-  }
-
-  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var start = null, done = false;
-
-  function frame(ts) {
-    if (start === null) start = ts;
-    var el = ts - start;
-    var p = Math.min(1, el / 2200);
-    draw(p, el);
-    if (p < 1) { requestAnimationFrame(frame); }
-    else if (!done) { done = true; ambient(ts); }
-  }
-
-  /* the shimmer only costs frames while the cover is actually on screen */
-  var onScreen = true;
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; })
-      .observe(document.querySelector(".cover"));
-  }
-
-  function ambient(t0) {
-    var last = t0;
-    (function loop(ts) {
-      if (onScreen && !document.hidden && ts - last > 60) { draw(1, ts); last = ts; }
-      requestAnimationFrame(loop);
-    })(t0);
-  }
-
-  resize();
-  if (reduced) { draw(1, 0); }
-  else { requestAnimationFrame(frame); }
-
-  var rt;
-  window.addEventListener("resize", function () {
-    clearTimeout(rt);
-    rt = setTimeout(function () { resize(); if (reduced || done) draw(1, performance.now()); }, 120);
-  });
-})();
-</script>
-
-</body>
-</html>
+    <a class="guide-portal" href="portal.html">Editorial portal →</a></section></div></div></div></main><footer class="pr-foot"><div class="frame"><div class="foot-top"><div><a class="pr-logo" href="index.html" aria-label="PRISM home">PRISM</a>
+ <p>A multidisciplinary journal of secondary-school research. Published by the PRISM Editorial Team.</p>
+ <p><a href="archive.html">Research archive</a> · <a href="archive.html?saved=1">Reading list</a></p></div>
+ <div><h2>Journal</h2><a href="#latest">Latest research</a><a href="#about">About PRISM</a><a href="#scope">Aims &amp; scope</a><a href="#editors">Editorial board</a><a href="#issues">Issues</a><a href="journal.html">Journal guide</a></div>
+ <div><h2>Authors &amp; reviewers</h2><a href="#authors">Submission requirements</a><a href="#criteria">What we publish</a><a href="#types">Article types</a><a href="#review">Peer review process</a><a href="#policies">Ethics &amp; integrity</a><a href="archive.html?type=working">Working papers</a></div>
+ <div><h2>Contact</h2><a href="portal.html">Editorial portal</a><a href="mailto:submissions@prismjournal.org">submissions@prismjournal.org</a><a href="mailto:reviewers@prismjournal.org">reviewers@prismjournal.org</a><a href="mailto:board@prismjournal.org">board@prismjournal.org</a><a href="mailto:editor@prismjournal.org">editor@prismjournal.org</a><a href="portal.html#register">Create account</a></div></div>
+ <div class="foot-notices"><span>ISSN pending</span><span>All content CC BY 4.0</span><span>Peer review records published with every article</span><span>No fees to authors</span><span>Indexing applications follow the first complete volume</span></div>
+ <div class="foot-low"><span><img alt="" width="44" height="26" src="assets/logo.svg"> PRISM Editorial Team</span><a href="credits.html">Illustrations and credits</a><a href="feed.xml">RSS feed</a><a href="https://creativecommons.org/licenses/by/4.0/">Articles · CC BY 4.0</a></div></div></footer>
+ <script src="account.js" defer></script><script src="prism.js" defer></script></body></html>

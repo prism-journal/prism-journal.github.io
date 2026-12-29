@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>PRISM — Latest research</title>
+    <link>https://prism-journal.github.io/</link>
+    <description>Published articles and working papers from PRISM.</description>
+    <item>
+      <title>EconForge as a Reproducible Python Toolkit for Steady State Computation in RBC and New Keynesian Models</title>
+      <link>https://prism-journal.github.io/working-papers/PRISM-WP-004.html</link>
+      <guid>https://prism-journal.github.io/working-papers/PRISM-WP-004.html</guid>
+      <category>Quantitative Social Science</category>
+      <description>Finley Dou · Shanghai High School International Division — EconForge 0.1.0a1 is the author's Python toolkit for deterministic steady states. This study reruns its five released RBC and New Keynesian configurations against closed-form references; all five pass, and the paper argues that a solver reporting success must be kept separate from a fresh check of the original equations. Peer reviewed by Henry Wang, whose signed report is published with it: major revision. He is not independent of the author — same school, and his co-author on PRISM-1-004 — which is disclosed rather than avoided. This is the manuscript as submitted on 28 October 2026; the revisions the report asks for have not yet been made.</description>
+      <pubDate>Wed, 28 Oct 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Four micropeptide-source RNAs fail as a colon cancer recurrence panel, and the marker that survives clears a selection-aware null only narrowly</title>
+      <link>https://prism-journal.github.io/working-papers/PRISM-WP-003.html</link>
+      <guid>https://prism-journal.github.io/working-papers/PRISM-WP-003.html</guid>
+      <category>Biology &amp; Health</category>
+      <description>Leo Lee · Shanghai High School International Division — Four RNAs were chosen for the documented biology of the micropeptides they encode, then tested as a recurrence panel in 137 TCGA colon-adenocarcinoma patients carrying 18 disease-free-interval events. The panel missed the target set for it in advance and did not separate from 1,000 random four-gene panels put through the same pipeline. Three of the four transcripts discriminated at or below chance. The fourth reached 0.700, but it was singled out after the comparisons had been seen, shows nothing for overall survival, and fails a median split. The study had no null for a single gene, so PRISM computed one: against genes matched on measurability, that 0.700 sits at the 98.9th percentile, and once corrected for having been the best of four candidates it arises by chance 4.2% of the time. The marker clears its first real test, narrowly. Peer reviewed by Henry Wang, whose signed report is published with it: minor revision, and the revisions are made. He is not independent of the author — same school, and his co-author on PRISM-1-004 — which is disclosed rather than avoided. It stays a working paper because no handling editor has recorded a decision. The title, abstract and discussion of this version, the single-gene null and the figures are the journal's; the study, the pipeline and every underlying number are the author's.</description>
+      <pubDate>Tue, 13 Oct 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>FinPanel: Evidence-Preserving Infrastructure for Reproducible Point-in-Time SEC Fundamentals</title>
+      <link>https://prism-journal.github.io/articles/PRISM-1-005.html</link>
+      <guid>https://prism-journal.github.io/articles/PRISM-1-005.html</guid>
+      <category>Computation &amp; Mathematics</category>
+      <description>Finley Dou · Shanghai High School International Division — Financial statements describe economic periods, but researchers meet their contents through filings, revisions, and data products downloaded long afterwards. Confusing those dates makes information look historically available before the evidence supports it. FinPanel treats each panel cell as an evidence-bearing decision: reported, conservatively derived, or explicitly unresolved, with sources and reasons attached. An audit of 100 operating companies, six metrics and 24,000 requested cells resolves 16,706 of them — 69.61% scalar coverage, which the paper is careful to state is not an accuracy estimate. The evidence supports an inspectable implementation of conservative contracts within the audited population. It does not establish historical API delivery, market-wide accounting correctness, representative sampling, or improved investment performance.</description>
+      <pubDate>Sun, 11 Oct 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Correlated level loss inverts the missing-level correction in quantum chaotic spectra</title>
+      <link>https://prism-journal.github.io/articles/PRISM-1-004.html</link>
+      <guid>https://prism-journal.github.io/articles/PRISM-1-004.html</guid>
+      <category>Physics &amp; Astronomy</category>
+      <description>Henry Wang, Albert Fei, Leo Lee, Finley Dou, Jake Kim · Shanghai High School International Division — Microscopic dynamics is reversible and macroscopic behaviour is not, and the modern account of the difference is quantum chaos: an isolated system forgets its initial state on a timescale set by the correlations between its energy levels, read out of measured spectra. That reading passes through a correction for missing levels which assumes they are lost independently at random. Real spectrometers instead miss levels too close to a neighbour to resolve, and the two are opposite: random loss dilutes level repulsion, resolution-limited loss removes small spacings and makes the same spectrum look more rigid. At a surviving fraction of 0.60 the standard correction reports a complete spectrum. A corrected inversion identifies the loss mode from the data alone in 160 of 160 simulated datasets. Applied to 18,000 measured nuclear and atomic levels it returns the same completeness for opposite reasons, separated by the energy dependence of the correlation hole rather than its depth. Refereed by Alvin Chou.</description>
+      <pubDate>Wed, 30 Sep 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>What an electric car is worth depends on where it is plugged in — and on who is counting</title>
+      <link>https://prism-journal.github.io/articles/PRISM-1-003.html</link>
+      <guid>https://prism-journal.github.io/articles/PRISM-1-003.html</guid>
+      <category>Earth &amp; Environment</category>
+      <description>Albert Fei · Shanghai High School International Division — Electric vehicles are routinely described as roughly 40 % cleaner than petrol cars in China, but that figure is a national average over grids that differ enormously: the official 2023 emission factors span 133 gCO2/kWh in Yunnan to 680 in Tianjin. Using the Ministry of Ecology and Environment's official provincial factors, this study computes how far a battery electric vehicle must be driven in each of 30 provinces before it repays the extra CO2 emitted building it. No province is dirty enough for a BEV never to repay. Under official combustion-only factors every province repays within 6.3 years; under life-cycle factors 17 of 30 have not repaid by the time the first owner sells. The verdict is not robust: across plausible vehicle assumptions the count of provinces failing that test moves between 0 and 26. The spread produced by the analyst's choices is wider than the spread produced by China's geography.</description>
+      <pubDate>Mon, 21 Sep 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Validating a stage-acoustics engine by calibration burden</title>
+      <link>https://prism-journal.github.io/working-papers/PRISM-WP-001.html</link>
+      <guid>https://prism-journal.github.io/working-papers/PRISM-WP-001.html</guid>
+      <category>Earth &amp; Environment</category>
+      <description>Henry Wang · Shanghai High School International Division — Room-acoustics simulation is usually validated by agreement with measurements after calibration, which rewards a model for being tunable rather than for being right. This working paper asks a different question: what does each decibel of accuracy cost? Seven measured reference scenes, three concert rooms and a pre-registered confirmatory run are used to build a calibration-burden ladder, from a solver checked where the answer is known, through scenes with nothing fitted, to a hall fitted to its own measurements. One failure is recorded and kept in rather than removed. Not peer reviewed. Six references are marked as cited for a single standard result without having been read in full, and the analysis is not yet deposited in a public archive, so its numbers cannot currently be independently recomputed.</description>
+      <pubDate>Mon, 21 Sep 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Unpredictable by Design: Entropy-Regularised Allocation for Multi-Threat Wildlife Protection</title>
+      <link>https://prism-journal.github.io/articles/PRISM-1-002.html</link>
+      <guid>https://prism-journal.github.io/articles/PRISM-1-002.html</guid>
+      <category>Computation &amp; Mathematics</category>
+      <description>Aiden Song, Henry Wang, Alvin Hsiang, Yinte Chen · Shanghai High School International Division — Etosha National Park faces poaching, fire and fence breaches at once, and every ranger sent to one threat is unavailable for the other two. This paper treats protection as a single three-way allocation problem rather than three separate plans. The park is represented two ways at once — a weighted road network joining 86 waterholes for poaching, and a 2.5 km terrain grid for fire — because the two threats have different geometry. A deterministic schedule that maximises expected protection leaves 63 of 86 waterholes at zero coverage every shift, a fixed pattern any adversary with an informant can learn. Entropy-Regularised Patrol Optimisation replaces it with a softmax allocation that trades expected damage prevented against unpredictability. With 30 cameras and 5 drones the framework reaches a Park Protection Score of 0.545, 54 % above baseline. Randomisation costs 26.6 % against a perfectly uninformed adversary but overtakes deterministic patrol once informant accuracy exceeds about 0.19.</description>
+      <pubDate>Sun, 06 Sep 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Iron-Modified Biochar for Microplastic Removal from Agricultural Irrigation Water: A Critical Analysis of Published Data</title>
+      <link>https://prism-journal.github.io/articles/PRISM-1-001.html</link>
+      <guid>https://prism-journal.github.io/articles/PRISM-1-001.html</guid>
+      <category>Chemistry &amp; Materials</category>
+      <description>Jake Kim · Shanghai High School International Division — Microplastic contamination of agricultural irrigation water is an underestimated route by which plastic particles reach farmland soils and crops, and iron-modified biochar made from agricultural waste has been widely proposed as a low-cost, magnetically recoverable adsorbent for intercepting them. This paper compiles and reanalyses quantitative data from the published literature on such materials, and reports three results that qualify claims commonly made for them, together with one question the available data cannot settle. First, the isoelectric point of pH 6.59 commonly cited for polyethylene was measured in a trivalent aluminium coagulant and does not transfer to coagulant-free water, in which polyethylene and biochar alike carry net negative charge across the relevant pH range; electrostatic attraction therefore cannot account for microplastic capture under irrigation conditions, and physical entrapment is implicated instead. Second, reported removal efficiencies are not comparable between studies: they cluster at 90-99 % for modified and unmodified biochars alike, while adsorption capacities for the same materials span a factor of 67, because removal percentage is governed largely by the adsorbent dosage each investigator selected. Third, a mass balance shows that one hectare of paddy generates 2.4 to 60 times more husk-derived biochar than would be needed to treat its own seasonal irrigation water with an iron-modified adsorbent, a real but bounded margin. The unsettled question concerns specific surface area: two verifiable measurements show iron modification raising it for a low-area char and lowering it for a high-area one, but five further pairs compiled from review articles could not be traced to primary sources, and no threshold separating the two regimes can be supported.</description>
+      <pubDate>Fri, 28 Aug 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

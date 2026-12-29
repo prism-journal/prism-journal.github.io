@@ -1,0 +1,70 @@
+/* Keep the journal's published low-light palette. Print uses the paper edition. */
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f0c0e;
+    --surface: #171316;
+    --ink: #f2ecee;
+    --soft: #beb4b9;
+    --line: #51474d;
+    --overlay: #211c20;
+    --issue: #ff5f73;
+    --issue-ink: #ff7385;
+    --issue-wash: #2a1418;
+    --red: var(--issue-ink);
+    --control-border: #92888e;
+    scrollbar-color: var(--control-border) var(--paper);
+
+    /* Names used in the papers, author popovers and signed review records. */
+    --bg: var(--paper);
+    --body: #e2dbdf;
+    --muted: var(--soft);
+    --panel: var(--overlay);
+    --line2: #3e353b;
+    --link: var(--red);
+    --oa: var(--link);
+    --btn: var(--ink);
+    --btn-ink: var(--paper);
+  }
+
+  :where(html:not([data-theme="light"])) {
+    & :focus-visible { outline-color: var(--red); }
+    & .skip { background: var(--paper); color: var(--ink); }
+    & .pr-head .pr-submit,
+    & .pr-reader .pr-head .pr-submit,
+    & .pr-msg, & .pr-msg a, & .pr-site .pr-msg a {
+      color: var(--paper);
+    }
+    & .pr-drop div {
+      background: var(--overlay);
+      border-color: var(--line);
+      border-top-color: var(--red);
+    }
+    & .pr-drawer { background: var(--surface); }
+    & .pr-drawer::backdrop { background: #0009; }
+    & .pr-drop a + a, & .pr-invite a + a { border-color: var(--line); }
+    & .foot-top div:not(:first-child) a { color: var(--soft); }
+    & .gh-card-excerpt { color: var(--body); }
+    & .pr-invite { background: var(--surface); }
+
+    /* Use the supplied inverted logo only on the journal's own marks. */
+    & img[src$="assets/logo.svg"] { content: url("assets/logo-inverse.svg"); }
+
+    & .pr-query, & .pr-choices select {
+      border-color: var(--control-border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    & .pr-query input::placeholder { color: var(--soft); opacity: 1; }
+    & .pr-choices option { color: var(--ink); background: var(--surface); }
+
+    /* Keep embedded charts on their original white substrate. */
+    & .pr-reader .artline .sep { color: var(--control-border); }
+    & .pr-reader .wrap aside .dlpdf, & .pr-reader .card .sbtn:hover { color: var(--paper); }
+    & .pr-reader .wrap aside .dlpdf:hover { filter: none; }
+    & .pr-reader .card, & .pr-reader .card::before { background: var(--overlay); }
+    & .pr-reader thead th { background: var(--overlay); border-bottom-color: var(--control-border); }
+    & .pr-reader .metrics b { color: var(--ink); }
+    & .pr-reader .wrap a:focus-visible { outline-color: var(--link); }
+  }
+}

@@ -1,0 +1,131 @@
+/* Archive tabs, expandable journal and in-paper navigation. */
+html:root{--nav-h:0px;scroll-padding-top:22px}
+@media (prefers-color-scheme:light){html:root{--red:#ba211e}}
+.pr-right #acct-top{display:flex;gap:12px;align-items:center}
+#acct-top .who{font-size:13px;max-width:11ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acct-top .linklike,#drawer-account button{color:var(--ink);font:500 14px/1.4 var(--sans);cursor:pointer;background:none;border:0}
+.pr-reader .pr-right a:not(.pr-submit),.pr-reader .pr-drawer a{color:var(--ink)}
+#drawer-account button{margin-top:14px}
+@media(max-width:1200px){#acct-top .who{display:none}}
+@media(max-width:980px){.pr-right #acct-top:has(.linklike){display:none}}
+@media(max-width:780px){.pr-right #acct-top{display:none}}
+.pr-nav .pr-drop:last-child div{right:0;left:auto}
+@media(max-width:780px){.pr-nav .pr-drop:first-of-type div{left:-50px}}
+@media(max-height:700px){.pr-nav .pr-drop div{max-height:60vh;overflow:auto}}
+.pr-site .journal-source .who-s{color:var(--ink)}
+.pr-site .journal-source .rail{top:var(--nav-h);max-height:calc(100dvh - var(--nav-h))}
+.front .journal-text.brief{border:none}
+.front .journal-text.brief .shell{display:block;width:min(90%,1280px);margin:0 auto 68px;padding:0}
+.front .journal-text.brief .rail{display:none}
+.front .journal-text.brief .journal-body{padding:0;scroll-margin-top:4px}
+.front .journal-text.brief .pr-bar h2{margin:0;font:615 clamp(27px,2.7vw,39px)/1.1 var(--display);letter-spacing:-.035em}
+.front .journal-text.brief .journal-body>section{padding:0;margin:0;scroll-margin-top:0;border-top:1px solid var(--line)}
+.front .journal-text.brief .journal-body>section:last-child{border-bottom:1px solid var(--line)}
+.front .journal-text.brief .chapter-toggle{display:flex;width:100%;align-items:center;gap:20px;padding:16px 0;font:540 19px/1.35 var(--sans);letter-spacing:-.018em}
+.front .journal-text.brief .chapter-toggle span{color:var(--soft);min-width:21px;font:480 13px/1 var(--sans);font-variant-numeric:tabular-nums}
+.front .journal-text.brief .chapter-toggle::after{content:'+';margin-left:auto;font:400 24px/1 var(--sans)}
+.front .journal-text.brief .opened .chapter-toggle::after{content:'−'}
+.front .journal-text.brief .opened .chapter-toggle,.front .journal-text.brief .chapter-toggle:hover{color:var(--red)}
+.front .journal-text.brief .chapter-text{max-width:925px;padding:22px 0 42px 42px}
+.front .journal-text.brief .chapter-text .eyebrow{display:none}
+.front .journal-text.brief .chapter-text .latest-head h2{font-size:30px}
+.front .journal-text.brief .chapter-text .latest-head{align-items:center}
+.front .journal-text.brief .journal-body>section:not(.opened)>.chapter-text{display:none}
+.front .journal-text.brief #latest .chapter-toggle span::after{content:'↳';font-size:19px}
+/* Visible archive filters with working links to reports. */
+.archive .collection-tabs{display:flex;align-items:stretch;gap:clamp(22px,3vw,46px);border-bottom:1px solid var(--line);margin-bottom:22px}
+.archive .collection-tabs button{position:relative;font:540 16px/1.4 var(--sans);padding:10px 0 13px;color:var(--soft);white-space:nowrap;letter-spacing:-.01em}
+.archive .collection-tabs button[aria-pressed=true],.archive .collection-tabs button:hover{color:var(--ink)}
+.archive .collection-tabs button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;border-bottom:3px solid var(--red)}
+.archive main{padding-top:40px}
+.archive .archive-top{padding-bottom:15px}
+.archive .pr-query{padding:11px 15px}
+.archive .pr-query input{font-size:16px}
+.archive .pr-choices{gap:16px;align-items:center;margin:18px 0 24px}
+.archive .pr-choices label{flex-direction:row;align-items:center;gap:9px;flex-grow:0}
+.archive .pr-choices select{min-height:40px;padding:7px 12px;font-size:14px}
+.archive .pr-choices .reset{height:40px}
+.archive-status{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:11px}
+.archive .pr-count{padding:0;border:none}
+.archive .review-help{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550}
+.archive .review-help svg{width:18px}
+.review-list .article-meta__link_list_item:has([href*="-review.html"]){order:-1}
+.review-list .article-meta__link_list_item a[href*="-review.html"]{color:var(--red);font-weight:640}
+.review-by{display:none}
+.review-list .paper-authors::before{content:'Paper by '}
+.review-list .result .paper-abs.abridged{display:none}
+.review-list .result .abstract-toggle{margin-top:8px}
+.review-list .review-by{display:block;color:var(--red);font:630 11px/1.3 var(--sans);letter-spacing:.075em;text-transform:uppercase;margin-bottom:8px}
+@media(max-width:880px){
+ .archive .pr-choices label{flex-direction:column;align-items:start;gap:3px}
+ .archive .pr-choices{align-items:end}
+}
+@media(max-width:832px){
+ .pr-site .journal-source .rail.enhanced .rail-list{max-height:min(62dvh,435px)}
+ .pr-site .journal-source .rail{max-height:none}
+ .pr-site .journal-source .journal-body section,.pr-site .journal-source .journal-body{scroll-margin-top:54px}
+}
+@media(max-width:719px){
+ .front .journal-text.brief .chapter-text{padding:8px 0 24px}
+ .front .journal-text.brief .chapter-toggle{font-size:16px;gap:12px;padding:14px 0}
+ .archive main{padding-top:24px}
+ .archive .archive-top{gap:8px}
+ .archive .archive-top h1{font-size:clamp(27px,6vw,39px)}
+ .archive .archive-top .bookmarks{font-size:13px;gap:6px}
+ .archive .collection-tabs{justify-content:space-between;gap:9px;margin:0 0 16px}
+ .archive .collection-tabs button{font-size:clamp(11.5px,3.3vw,15px);letter-spacing:-.02em;padding:9px 0 11px}
+ .archive .pr-choices{margin:10px 0 14px;gap:9px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ .archive .pr-choices label:first-child{grid-column:1;min-width:0}
+ .archive .pr-choices select{padding:6px;font-size:13px}
+ .archive .pr-choices .reset{grid-column:2;grid-row:2;margin-left:auto;height:30px}
+ .archive .pr-query{padding:10px 9px}
+ .archive .pr-query input{font-size:15px}
+ .archive .archive-status{min-height:32px}
+ .archive .pr-choices:has(.reset:not([hidden]))+.archive-status{margin-top:-44px;width:100%;min-height:39px;align-items:center;padding-bottom:0}
+ .archive .pr-choices .reset{position:relative;z-index:1}
+ .archive .review-help{margin-right:94px;font-size:12px;gap:4px}
+}
+@media(max-width:370px){
+ .archive .collection-tabs{gap:4px}
+ .archive .collection-tabs button{font-size:11px}
+ .archive .pr-query input{font-size:14px}
+ .archive .review-help{margin-right:85px}
+}
+@media print{
+ html:root{--nav-h:0px}
+ .front .journal-text.brief .journal-body>section>.chapter-text{display:block!important}
+}
+.archive .pr-choices label{white-space:nowrap}
+.pr-reader .reader-tools{display:flex;align-items:center;gap:20px;margin-left:auto;flex-shrink:0}
+.pr-reader .reader-trail{padding:6px 0;margin-bottom:20px;position:sticky;z-index:35;top:var(--nav-h);background:var(--paper)}
+.pr-reader .reader-trail .section-picker{border:none;background:var(--paper);color:var(--ink);font:540 14px/1.4 var(--sans);max-width:96px;min-height:36px;margin:0;cursor:pointer;padding:0 2px}
+.pr-reader .reader-tools .paired{color:var(--red);font:580 14px/1.4 var(--sans)}
+html:has(.pr-reader){scroll-padding-top:calc(var(--nav-h) + 64px)}
+.pr-reader .wrap :focus:not(:focus-visible){outline:none}
+.pr-site.guide-page .journal-source .rail-mark{font-size:22px}
+.pr-site.guide-page .journal-source .rail-tag{display:none}
+@media(max-width:900px){
+ .pr-reader .reader-trail .paper-type{display:none}
+}
+@media(max-width:832px){
+ .pr-site.guide-page .journal-source .rail-mark{font-size:18px}
+ .pr-site.guide-page .journal-source .rail{padding:2px 0}
+ .pr-site.guide-page .journal-source .journal-body>section{scroll-margin-top:45px}
+}
+@media(max-width:660px){
+ .pr-reader .reader-trail .reader-topic{display:none}
+ .pr-reader .reader-trail{padding:3px 0;font-size:13px}
+ .pr-reader .reader-tools{gap:14px}
+ .pr-reader .reader-trail .section-picker{font-size:13px;width:85px}
+ .pr-reader .reader-tools .paired{font-size:13px}
+}
+@media(max-width:370px){
+ .pr-reader .reader-tools{gap:7px}
+ .pr-reader .reader-trail .section-picker{width:83px}
+ .archive .archive-top .bookmarks{font-size:12px;gap:4px}
+ .archive .archive-top .bookmarks svg{width:16px}
+ .archive .archive-top h1{font-size:25px}
+ .archive .review-help{font-size:11px}
+ .archive .pr-choices .reset{font-size:12px}
+}
+@media print{.pr-reader .reader-trail,.pr-head,.pr-drawer{display:none}}
